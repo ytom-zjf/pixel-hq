@@ -55,19 +55,19 @@ export default class WorkspaceChrome extends View {
       const ready = div().size(6).bg(t.accent);
       return v_flex().size_full().bg(t.chrome).border_t(1).border_color(t.surface).px(collapsed ? 6 : 8).pt(4).pb(4).gap(3)
         .when(collapsed, el => el.items_center())
-        .child(row("settings", "mods/company-brand/settings.svg", "Settings", () => run("app.settings"))
+        .child(row("settings", "mods/company-brand/settings.svg", "设置", () => run("app.settings"))
           .when(Boolean(updates().app.ready), el => el.child(collapsed ? ready.absolute().top(3).right(4) : ready)))
-        .child(row("machine", "mods/company-brand/plus.svg", "Add machine", () => run("mod.open", { name: "company-machine-add" })));
+        .child(row("machine", "mods/company-brand/plus.svg", "添加主机", () => run("mod.open", { name: "company-machine-add" })));
     }
     const logo = image("mods/company-brand/logo.png").size(34).flex_none();
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().gap(9).items_center().cursor_pointer()
-        .tooltip("Pixel HQ - Click to test pixel notification")
-        .on_click(() => notify({ title: "PIXEL HQ", body: "Pixel art toast notification online!", level: "success" }))
+        .tooltip("PIXEL HQ · 点击测试像素通知")
+        .on_click(() => notify({ title: "PIXEL HQ", body: "像素通知系统已上线！", level: "success" }))
         .child(logo)
         .child(v_flex().gap(0).child(div().font_family(MONO).font_bold().text_size(13).text_color(t.foreground).child("PIXEL HQ"))
-          .child(div().font_family(MONO).font_bold().text_size(9.5).text_color(t.dim).child("ENGINEERING FLOOR")))))
+          .child(div().font_family(MONO).font_bold().text_size(9.5).text_color(t.dim).child("研发大厅")))))
       .when(!collapsed, el => el.child(this.button("hotkeys", svg("mods/company-brand/keyboard.svg").size(15).text_color(t.muted), () => run("mod.open", { name: "company-hotkeys" }))))
       .when(!collapsed, el => el.child(this.button("search", svg("mods/company-brand/search.svg").size(15).text_color(t.muted), () => run("mod.open", { name: "picker" }))))
       .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/company-brand/sidebar.svg").size(15).text_color(t.muted), toggleSidebar)));

@@ -1,6 +1,6 @@
 {
   "place": "none",
-  "title": "Copy Toast",
+  "title": "复制提示",
   "overlay": {
     "kind": "window",
     "frame": "none",
@@ -10,10 +10,10 @@
   },
   "palette": [
     {
-      "title": "Toggle Copy Toast Watcher",
+      "title": "切换复制提示监听",
       "command": "mod.open",
       "args": { "name": "copy-toast" },
-      "words": "copy clipboard toast"
+      "words": "复制 剪贴板 提示 copy clipboard toast"
     }
   ]
 }
