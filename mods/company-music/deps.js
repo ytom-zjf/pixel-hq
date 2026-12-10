@@ -4,7 +4,7 @@ export const SETUP_KEY = "pixel-hq.music-setup";
 export const INSTALL_TIMEOUT = 600000;
 export const DEPENDENCY_CHECK_TIMEOUT = 16000;
 export const INSTALL_EXIT_MARKER = "PIXEL_HQ_INSTALL_EXIT=";
-export const INSTALLER_NAMES = { macos: "Homebrew", linux: "system package manager", windows: "WinGet" };
+export const INSTALLER_NAMES = { macos: "Homebrew", linux: "系统包管理器", windows: "WinGet" };
 export const DEPENDENCIES = { python: "has_python", ffmpeg: "has_player", "yt-dlp": "has_ytdlp" };
 export const WINDOWS_PACKAGES = {
   python: ["Python.Python.3.13", "--scope", "user"],
@@ -14,8 +14,8 @@ export const WINDOWS_PACKAGES = {
 export const PYTHON_INSTALLER_URL = "https://www.python.org/ftp/python/3.13.5/python-3.13.5-amd64.exe";
 export const FFMPEG_ARCHIVE_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
 export const YTDLP_EXE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
-export const PLAYER_START_ERROR = "Could not start audio player. Verify Python, ffplay or mpv is installed.";
-export const CHECK_ERROR = "Python is available, but MusicBox could not check the audio engine. Try Re-check or manual setup.";
+export const PLAYER_START_ERROR = "无法启动音频播放器。请确认已安装 Python 以及 FFplay 或 MPV。";
+export const CHECK_ERROR = "已检测到 Python，但音乐盒无法检测音频引擎。请点击重新检测或手动配置。";
 export const LINUX_INSTALL = String.raw`
 as_root() {
   if [ "$(id -u)" -eq 0 ]; then "$@"
@@ -60,11 +60,11 @@ export function missingPackages(deps) {
 }
 
 export function dependencyStatusMessage(deps) {
-  if (!deps?.has_python) return "Python 3.7 or later was not found. Click Auto-Install.";
-  if (deps.has_player === false) return "FFplay or MPV could not start or was not found. Click Auto-Install.";
+  if (!deps?.has_python) return "未找到 Python 3.7 或更高版本。请点击自动安装。";
+  if (deps.has_player === false) return "无法启动或未找到 FFplay / MPV。请点击自动安装。";
   if (deps.check_error || deps.has_player === null || deps.has_ytdlp === null) return deps.check_error || CHECK_ERROR;
-  if (deps.has_ytdlp === false) return "Audio engine is ready. Install yt-dlp for YouTube and SoundCloud.";
-  return "Python, the audio player, and yt-dlp are already available.";
+  if (deps.has_ytdlp === false) return "音频引擎已就绪。如需播放 YouTube 和 SoundCloud，请安装 yt-dlp。";
+  return "Python、音频播放器与 yt-dlp 均已就绪。";
 }
 
 export function wingetCommand(name) {
@@ -315,11 +315,11 @@ export async function restorePlayerFile() {
   const response = await fetch(`https://api.github.com/repos/ytom-zjf/pixel-hq/git/blobs/${PLAYER_BLOB}`, {
     headers: { Accept: "application/vnd.github.raw+json", "User-Agent": "Pixel-HQ-Updater" },
   }).catch(() => null);
-  if (!response) return "Could not reach GitHub.";
-  if (!response.ok) return `GitHub returned HTTP ${response.status}.`;
+  if (!response) return "无法连接 GitHub。";
+  if (!response.ok) return `GitHub 返回 HTTP ${response.status}。`;
   const source = await response.text();
   if (!isCompletePlayerSource(source)) {
-    return "GitHub returned an invalid player file.";
+    return "GitHub 返回了无效的播放器文件。";
   }
   try {
     await writeTextFile(target, source, previous);
@@ -344,20 +344,20 @@ export async function runPlayer(args, timeout = 15000) {
 
 export function describeCheckFailure(result) {
   if (/timed out|timeout|took longer than/i.test(String(result?.error || ""))) {
-    return `The MusicBox dependency check timed out after ${DEPENDENCY_CHECK_TIMEOUT / 1000} seconds. Click Re-check.`;
+    return `音乐盒依赖检测超时（超过 ${DEPENDENCY_CHECK_TIMEOUT / 1000} 秒）。请点击重新检测。`;
   }
   if (/can't open file/i.test(result?.stderr || "")) {
     if (/\[Errno (13|1)\]/i.test(result.stderr)) {
-      return "Python does not have permission to read MusicBox’s player.py. Check the file permissions, then click Re-check.";
+      return "Python 没有权限读取音乐盒的 player.py。请检查文件权限后点击重新检测。";
     }
-    return "Python could not open MusicBox’s player.py. Check the Herdr app home path, then click Re-check.";
+    return "Python 无法打开音乐盒的 player.py。请检查 Herdr 应用配置目录路径后点击重新检测。";
   }
   if (Number.isInteger(result?.code) && result.code !== 0) {
     const reason = result.stderr?.trim().split(/\r?\n/).pop()?.match(/^(\w*(?:Error|Exception)):/)?.[1];
-    const detail = reason ? `${reason}, exit code ${result.code}` : `exit code ${result.code}`;
-    return `MusicBox’s dependency check failed (${detail}). Click Re-check.`;
+    const detail = reason ? `${reason}，退出码 ${result.code}` : `退出码 ${result.code}`;
+    return `音乐盒依赖检测失败（${detail}）。请点击重新检测。`;
   }
-  return result?.error ? "MusicBox could not start the dependency check with the detected Python. Click Re-check." : CHECK_ERROR;
+  return result?.error ? "音乐盒无法使用当前检测到的 Python 启动依赖检测。请点击重新检测。" : CHECK_ERROR;
 }
 
 export async function findHomebrew() {

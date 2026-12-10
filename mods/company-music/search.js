@@ -17,19 +17,19 @@ export function normalizePlayableUrl(raw) {
 }
 
 export const PRESETS = [
-  { id: "somafm-chill", title: "SomaFM Groove Salad", desc: "Ambient & Downtempo", url: "https://ice2.somafm.com/groovesalad-128-mp3", tag: "Direct MP3" },
-  { id: "nightwave", title: "Nightwave Plaza", desc: "Vaporwave & City Pop", url: "https://radio.plaza.one/mp3", tag: "Direct MP3" },
-  { id: "defcon", title: "SomaFM DEF CON", desc: "Hacker Chiptune & Beats", url: "https://ice1.somafm.com/defcon-128-mp3", tag: "Direct MP3" },
-  { id: "dronezone", title: "SomaFM Drone Zone", desc: "Ambient Space & Focus", url: "https://ice6.somafm.com/dronezone-128-mp3", tag: "Direct MP3" },
+  { id: "somafm-chill", title: "SomaFM Groove Salad", desc: "氛围电子与弛放音乐", url: "https://ice2.somafm.com/groovesalad-128-mp3", tag: "MP3 直连" },
+  { id: "nightwave", title: "Nightwave Plaza", desc: "蒸汽波与都市流行", url: "https://radio.plaza.one/mp3", tag: "MP3 直连" },
+  { id: "defcon", title: "SomaFM DEF CON", desc: "黑客芯片音乐与节拍", url: "https://ice1.somafm.com/defcon-128-mp3", tag: "MP3 直连" },
+  { id: "dronezone", title: "SomaFM Drone Zone", desc: "太空氛围与专注白噪", url: "https://ice6.somafm.com/dronezone-128-mp3", tag: "MP3 直连" },
 ];
 
 export function renderSearchResults(self, t, music) {
     const isPlaying = Boolean(music.playing);
     const results = Array.isArray(self.searchResults) ? self.searchResults : [];
-    const sourceLabel = self.searchSource === "soundcloud" ? "SOUNDCLOUD" : "YOUTUBE";
+    const sourceLabel = self.searchSource === "soundcloud" ? "SoundCloud" : "YouTube";
     const headerText = self.searching
-      ? `SEARCHING ${sourceLabel}...`
-      : `SEARCH RESULTS (${results.length}) · ${sourceLabel}`;
+      ? `正在搜索 ${sourceLabel}...`
+      : `搜索结果 (${results.length}) · ${sourceLabel}`;
 
     return v_flex()
       .flex_1()
@@ -64,7 +64,7 @@ export function renderSearchResults(self, t, music) {
               .text_color("#a6adc8")
               .hover((s) => s.bg(t.hover))
               .on_click((_e, cx) => self.clearSearch(cx))
-              .child("× CLEAR")
+              .child("× 清空")
           )
       )
       .when(self.searching, (el) =>
@@ -78,7 +78,7 @@ export function renderSearchResults(self, t, music) {
             .items_center()
             .gap(8)
             .child(svg("mods/company-music/hourglass.svg").size(12).text_color("#cdd6f4"))
-            .child(div().text_size(10.5).text_color("#cdd6f4").child(`Searching ${sourceLabel}...`))
+            .child(div().text_size(10.5).text_color("#cdd6f4").child(`正在搜索 ${sourceLabel}...`))
         )
       )
       .when(!self.searching && results.length === 0, (el) =>
@@ -94,7 +94,7 @@ export function renderSearchResults(self, t, music) {
               div()
                 .text_size(10.5)
                 .text_color(t.dim)
-                .child("No songs found. Try another keyword or switch YT / SC.")
+                .child("未找到相关歌曲。请尝试其他关键词或切换 YT / SC。")
             )
         )
       )
@@ -116,7 +116,7 @@ export function renderSearchResults(self, t, music) {
                 const badgeText = isSc ? "SC" : "YT";
                 const badgeColor = isSc ? "#fab387" : "#f38ba8";
                 const subtitle = item.uploader || (isSc ? "SoundCloud" : "YouTube");
-                const durText = item.isLive ? "LIVE" : item.duration > 0 ? formatTime(item.duration) : "";
+                const durText = item.isLive ? "直播" : item.duration > 0 ? formatTime(item.duration) : "";
 
                 return h_flex()
                   .id(`search-row-${idx}-${item.id}`)
@@ -209,7 +209,7 @@ export function renderSearchResults(self, t, music) {
                           .font_family(MONO)
                           .font_bold()
                           .text_color(active && isPlaying ? "#a6e3a1" : "#cdd6f4")
-                          .child(h_flex().gap(3).items_center().child(svg(`mods/company-music/${active && isPlaying ? "dot" : "play"}.svg`).size(9)).child(div().child(active && isPlaying ? "PLAYING" : "PLAY")))
+                          .child(h_flex().gap(3).items_center().child(svg(`mods/company-music/${active && isPlaying ? "dot" : "play"}.svg`).size(9)).child(div().child(active && isPlaying ? "播放中" : "播放")))
                       )
                   );
               })
