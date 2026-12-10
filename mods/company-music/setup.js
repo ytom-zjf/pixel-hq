@@ -9,8 +9,8 @@ export function renderInstallProgress(self, setup) {
     .truncate()
     .text_size(10)
     .text_color("#a6adc8")
-    .tooltip(text || "Waiting for installer output…")
-    .child(text || "Waiting for installer output…");
+    .tooltip(text || "正在等待安装程序输出…")
+    .child(text || "正在等待安装程序输出…");
 }
 
 export function pollSetup(self, cx) {
@@ -20,9 +20,9 @@ export function pollSetup(self, cx) {
   if (!setup.startedAt || Date.now() >= expiresAt) {
     setShared(SETUP_KEY, null);
     if (setup.logPath) self.removeInstallLog(setup);
-    const terminal = setup.platform === "windows" ? "Open PowerShell" : "Open Terminal";
-    self.installMsg = `Installation timed out. Click Re-check or use ${terminal}.`;
-    if (setup.ytDlpOnly) self.error = `yt-dlp installation timed out. Try again or use ${terminal}.`;
+    const terminal = setup.platform === "windows" ? "打开 PowerShell" : "打开终端";
+    self.installMsg = `安装超时。请点击重新检测或使用「${terminal}」。`;
+    if (setup.ytDlpOnly) self.error = `yt-dlp 安装超时。请重试或使用「${terminal}」。`;
     cx.notify();
     return;
   }
@@ -70,8 +70,8 @@ export async function installDependencies(self, platform, packages, ytDlpOnly, c
     platform,
     packages,
     msg: platform === "windows" && !useWinget
-      ? `WinGet was not found. Downloading ${packages.join(", ")} directly...`
-      : `Installing ${packages.join(", ")} via ${INSTALLER_NAMES[platform]}...`,
+      ? `未找到 WinGet。正在直接下载 ${packages.join("、")}...`
+      : `正在通过 ${INSTALLER_NAMES[platform]} 安装 ${packages.join("、")}...`,
     startedAt,
     expiresAt: startedAt + INSTALL_TIMEOUT + 15000,
     logPath: pathFromAppHome(`.music-install-${startedAt}-${packages.join("-")}.log`, hostAppHomeSync()),
@@ -117,7 +117,7 @@ export async function finishInstall(self, setup, exitCode, cx) {
     ...setup,
     verifying: true,
     expiresAt: Date.now() + 60000,
-    msg: setup.ytDlpOnly ? "Verifying yt-dlp installation..." : "Verifying audio dependencies..."
+    msg: setup.ytDlpOnly ? "正在验证 yt-dlp 安装..." : "正在验证音频依赖..."
   });
   let nextPackages = [];
   let repairPlayer = false;
@@ -132,21 +132,21 @@ export async function finishInstall(self, setup, exitCode, cx) {
       self.finishYtDlpInstall(cx);
     } else if (!installed) {
       let message = exitCode === null
-        ? "Homebrew was not found. Install Homebrew, then click Re-check."
+        ? "未找到 Homebrew。请先安装 Homebrew，然后点击重新检测。"
         : exitCode === 0
-          ? "The requested dependencies could not be verified. Click Re-check after manual setup."
-          : "Automatic installation failed. Use the setup guide to install manually.";
+          ? "无法验证所需依赖。手动安装完成后请点击重新检测。"
+          : "自动安装失败。请参考配置指南手动安装。";
       if (deps?.check_error) message = deps.check_error;
-      message += ` Setup log kept at ${setup.logPath}.`;
+      message += ` 安装日志已保存至 ${setup.logPath}。`;
       self.installMsg = message;
-      if (setup.ytDlpOnly) self.error = `Could not install yt-dlp. ${message}`;
+      if (setup.ytDlpOnly) self.error = `无法安装 yt-dlp。${message}`;
       else self.showGuide = true;
     } else if (packages.includes("python")) {
       nextPackages = missingPackages(deps);
       repairPlayer = deps.player_file_missing;
     }
     if (installed && !setup.ytDlpOnly && !nextPackages.length && deps.has_player) {
-      self.showInstallSuccess("Audio engine is ready.", cx);
+      self.showInstallSuccess("音频引擎已就绪。", cx);
     }
   } finally {
     if (shared(SETUP_KEY)?.logPath === setup.logPath) {
@@ -181,7 +181,7 @@ export async function checkDeps(self, cx, keepGuide = false) {
     const playerFileMissing = playerFileNotFound(result) &&
       await readTextFile(pathFromAppHome(PLAYER_FILE)).catch(() => undefined) === null;
     const checkError = playerFileMissing
-      ? "MusicBox’s player.py is missing. Click Auto-Install to restore it."
+      ? "缺少音乐盒的 player.py。请点击自动安装以恢复。"
       : python ? describeCheckFailure(result) : null;
     self.depStatus = { has_python: Boolean(python), has_player: null, has_ytdlp: null, has_winget: hasWinget, check_error: checkError, player_file_missing: playerFileMissing };
     self.showGuide = true;
@@ -213,7 +213,7 @@ export async function checkDeps(self, cx, keepGuide = false) {
 export function runSetupCheck(self, install, cx) {
   if (self.setupChecking || self.installing) return;
   self.setupChecking = true;
-  self.installMsg = "Checking Python and audio dependencies…";
+  self.installMsg = "正在检测 Python 和音频依赖…";
   const tab = self.guideTab;
   cx.notify();
 
@@ -222,7 +222,7 @@ export function runSetupCheck(self, install, cx) {
       if (install) await self.runAutoInstall(tab, cx);
       else self.installMsg = dependencyStatusMessage(await self.checkDeps(cx, true));
     } catch {
-      self.installMsg = "Could not check MusicBox dependencies. Click Re-check or use the setup commands below.";
+      self.installMsg = "无法检测音乐盒依赖。请点击重新检测或使用下方命令手动配置。";
     } finally {
       self.setupChecking = false;
       cx.notify();
@@ -233,7 +233,7 @@ export function runSetupCheck(self, install, cx) {
 export async function openTerminal(self, targetOs, cx) {
   const detectedPlatform = self.platform();
   if (targetOs !== detectedPlatform) {
-    self.installMsg = `Cannot open ${targetOs} terminal on ${detectedPlatform}. Switch to ${detectedPlatform} tab.`;
+    self.installMsg = `无法在 ${detectedPlatform} 上打开 ${targetOs} 终端。请切换到 ${detectedPlatform} 标签页。`;
     if (cx) cx.notify();
     return;
   }
@@ -243,7 +243,7 @@ export async function openTerminal(self, targetOs, cx) {
 
   if (targetOs === "windows") {
     if (!(await probeWinget())) {
-      self.installMsg = "WinGet was not found. Click Auto-Install to download the dependencies directly.";
+      self.installMsg = "未找到 WinGet。请点击自动安装以直接下载依赖。";
       if (cx) cx.notify();
       return;
     }
@@ -269,8 +269,8 @@ else exit 1; fi`;
     result = await exec("/bin/sh", ["-c", launch, "pixel-hq-terminal", ...shell]).catch(() => null);
   }
   self.installMsg = result?.code === 0
-    ? "Terminal opened. When setup finishes, click Re-check."
-    : "Could not open a terminal. Run the commands below manually.";
+    ? "已打开终端。安装完成后请点击重新检测。"
+    : "无法打开终端。请手动运行下方命令。";
   if (cx) cx.notify();
 }
 
@@ -291,14 +291,14 @@ export function finishYtDlpInstall(self, cx) {
   if (retryPlayUrl) {
     const startPlayback = !(music?.url === retryPlayUrl && (music.playing || music.status === "buffering"));
     self.installSuccess = startPlayback
-      ? "yt-dlp installed successfully! Starting playback..."
-      : "yt-dlp installed successfully!";
+      ? "yt-dlp 安装成功！正在开始播放..."
+      : "yt-dlp 安装成功！";
     if (startPlayback) cx.timer.after(600, (cx) => self.play(retryPlayUrl, null, cx));
   } else if (val) {
-    self.installSuccess = "yt-dlp installed successfully! Searching...";
+    self.installSuccess = "yt-dlp 安装成功！正在搜索...";
     cx.timer.after(600, (cx) => self.search(val, cx));
   } else {
-    self.installSuccess = "yt-dlp installed successfully!";
+    self.installSuccess = "yt-dlp 安装成功！";
   }
   cx.timer.after(4000, (cx) => {
     self.installSuccess = null;

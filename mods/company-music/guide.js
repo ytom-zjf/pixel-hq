@@ -12,7 +12,7 @@ export function renderSetupGuide(self, t) {
     const detectedPlatform = self.platform();
     const isCurrentOsTab = self.guideTab === detectedPlatform;
 
-    const pmLabel = isWindows ? (self.depStatus?.has_winget === false ? "direct download" : "winget") : isMac ? "brew" : "package manager";
+    const pmLabel = isWindows ? (self.depStatus?.has_winget === false ? "直接下载" : "WinGet") : isMac ? "Homebrew" : "包管理器";
 
     const setup = shared(SETUP_KEY);
     const isInstalling = Boolean(setup?.installing);
@@ -48,7 +48,7 @@ export function renderSetupGuide(self, t) {
             .font_bold()
             .text_size(9)
             .text_color(isCopied ? "#a6e3a1" : "#cdd6f4")
-            .child(isCopied ? "COPIED" : label || "COPY"),
+            .child(isCopied ? "已复制" : label || "复制"),
         );
     };
 
@@ -100,8 +100,8 @@ export function renderSetupGuide(self, t) {
                   .child(
                     v_flex()
                       .gap(1)
-                      .child(div().font_family(MONO).font_bold().text_size(12).text_color("#cdd6f4").child("AUDIO ENGINE SETUP"))
-                      .child(div().text_size(9.5).text_color(t.dim).child("Requires Python and either FFplay or MPV"))
+                      .child(div().font_family(MONO).font_bold().text_size(12).text_color("#cdd6f4").child("音频引擎配置"))
+                      .child(div().text_size(9.5).text_color(t.dim).child("需要 Python 以及 FFplay 或 MPV"))
                   )
               )
               .child(
@@ -164,7 +164,7 @@ export function renderSetupGuide(self, t) {
                 self.guideTab = "windows";
                 cx.notify();
               })
-              .child("Windows (winget)")
+              .child("Windows (WinGet)")
           )
           .child(
             h_flex()
@@ -198,17 +198,17 @@ export function renderSetupGuide(self, t) {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("1. Required: Audio Engine (Direct Streams & Radio)"))
-                  .child(div().text_size(10.5).text_color(t.muted).child(self.depStatus?.has_winget === false ? "WinGet was not found on this PC. Click Auto-Install above to download Python and FFmpeg directly instead:" : "Install Python and FFmpeg (includes ffplay) with WinGet:"))
+                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("1. 必需：音频引擎（直连音频流与电台）"))
+                  .child(div().text_size(10.5).text_color(t.muted).child(self.depStatus?.has_winget === false ? "此电脑未找到 WinGet。请点击下方自动安装直接下载 Python 和 FFmpeg：" : "使用 WinGet 安装 Python 和 FFmpeg（包含 FFplay）："))
                   .child(cmdBox(wingetCommand("python")))
                   .child(cmdBox(wingetCommand("ffmpeg")))
-                  .child(div().text_size(9.5).text_color(t.dim).child("Or with Chocolatey: choco install ffmpeg · Or Scoop: scoop install ffmpeg"))
+                  .child(div().text_size(9.5).text_color(t.dim).child("或使用 Chocolatey：choco install ffmpeg · 或 Scoop：scoop install ffmpeg"))
               )
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("2. Optional: Extractor (YouTube & SoundCloud)"))
-                  .child(div().text_size(10.5).text_color(t.muted).child("yt-dlp is required only for extracting YouTube and SoundCloud streams:"))
+                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("2. 可选：音频解析器（YouTube 与 SoundCloud）"))
+                  .child(div().text_size(10.5).text_color(t.muted).child("仅在搜索或播放 YouTube / SoundCloud 音频流时需要 yt-dlp："))
                   .child(cmdBox(wingetCommand("yt-dlp")))
               )
           )
@@ -217,15 +217,15 @@ export function renderSetupGuide(self, t) {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("1. Required: Audio Engine (Direct Streams & Radio)"))
-                  .child(div().text_size(10.5).text_color(t.muted).child("Install Python and FFmpeg with Homebrew:"))
+                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("1. 必需：音频引擎（直连音频流与电台）"))
+                  .child(div().text_size(10.5).text_color(t.muted).child("使用 Homebrew 安装 Python 和 FFmpeg："))
                   .child(cmdBox("brew install python ffmpeg"))
               )
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. Optional: Extractor (YouTube & SoundCloud)"))
-                  .child(div().text_size(10.5).text_color(t.muted).child("Install yt-dlp via Homebrew:"))
+                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. 可选：音频解析器（YouTube 与 SoundCloud）"))
+                  .child(div().text_size(10.5).text_color(t.muted).child("使用 Homebrew 安装 yt-dlp："))
                   .child(cmdBox("brew install yt-dlp"))
               )
           )
@@ -234,7 +234,7 @@ export function renderSetupGuide(self, t) {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#a6e3a1").child("1. Required: Audio Engine (Direct Streams & Radio)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#a6e3a1").child("1. 必需：音频引擎（直连音频流与电台）"))
                   .child(cmdBox("sudo apt install python3 ffmpeg"))
                   .child(cmdBox("sudo dnf install python3 mpv"))
                   .child(cmdBox("sudo pacman -S python ffmpeg"))
@@ -242,8 +242,8 @@ export function renderSetupGuide(self, t) {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. Optional: Extractor (YouTube & SoundCloud)"))
-                  .child(div().text_size(10.5).text_color(t.muted).child("Install yt-dlp with your distribution's package manager."))
+                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. 可选：音频解析器（YouTube 与 SoundCloud）"))
+                  .child(div().text_size(10.5).text_color(t.muted).child("请使用当前 Linux 发行版的包管理器安装 yt-dlp。"))
               )
           )
       )
@@ -293,7 +293,7 @@ export function renderSetupGuide(self, t) {
                           .border_1()
                           .border_color("#45475a")
                           .text_color(t.dim)
-                          .when(!isCurrentOsTab, (button) => button.tooltip(`Switch to the ${detectedPlatform} tab to auto-install`))
+                          .when(!isCurrentOsTab, (button) => button.tooltip(`切换到 ${detectedPlatform} 标签页即可自动安装`))
                       )
                       .flex()
                       .items_center()
@@ -301,7 +301,7 @@ export function renderSetupGuide(self, t) {
                       .font_bold()
                       .text_size(11)
                       .child(svg(`mods/company-music/${isInstalling || isChecking ? "hourglass" : "bolt"}.svg`).size(12))
-                      .child(isInstalling ? `Installing (${pmLabel})...` : isChecking ? "Working…" : `Auto-Install (${pmLabel})`)
+                      .child(isInstalling ? `正在安装 (${pmLabel})...` : isChecking ? "检测中…" : `自动安装 (${pmLabel})`)
                   ))
                   .child(
                     div()
@@ -329,7 +329,7 @@ export function renderSetupGuide(self, t) {
                       .items_center()
                       .text_size(11)
                       .font_semibold()
-                      .child(isWindows ? "🖥️ Open PowerShell" : "🖥️ Open Terminal")
+                      .child(isWindows ? "🖥️ 打开 PowerShell" : "🖥️ 打开终端")
                   )
                   .child(
                     div()
@@ -348,7 +348,7 @@ export function renderSetupGuide(self, t) {
                         el.cursor_pointer()
                           .hover((s) => s.bg("#45475a"))
                           .on_click((_e, cx) => self.runSetupCheck(false, cx)))
-                      .child("🔄 Re-check")
+                      .child("🔄 重新检测")
                   )
               )
               .child(
@@ -366,7 +366,7 @@ export function renderSetupGuide(self, t) {
                       self.showGuide = false;
                       cx.notify();
                     }))
-                  .child(self.depStatus?.has_player ? "Continue →" : "Skip →")
+                  .child(self.depStatus?.has_player ? "继续 →" : "跳过 →")
               )
           )
       )
