@@ -15,7 +15,7 @@ import { agentTaskArgv } from "./crew.js";
 import { box } from "./helpers.js";
 
 const ICON = (n) => (n.includes("/") ? n : `mods/company-agents/${n}.svg`);
-const SPEEDS = [{ ms: 800, label: "Slow" }, { ms: 400, label: "Normal" }, { ms: 180, label: "Fast" }];
+const SPEEDS = [{ ms: 800, label: "慢" }, { ms: 400, label: "正常" }, { ms: 180, label: "快" }];
 const EMOJI = ["🦆", "🐥", "🦢", "🐸", "🐢", "🦫", "🐟", "🪿", "🔪", "🙋", "😤", "😠", "🎉", "✨", "💤", "🌙", "☕", "🔥", "⏳", "✅"];
 const kindOf = (spec) => (spec?.image ? "image" : spec?.text ? "text" : "duck");
 const words = (s) => s.split(/\s+/).filter(Boolean);
@@ -31,9 +31,9 @@ export class Editor {
     this.openRow = p.space ?? null;
     this.pictures = null;
     this.error = null;
-    this.nameInput = InputState.new({ placeholder: "Set name" });
+    this.nameInput = InputState.new({ placeholder: "套装名称" });
     this.nameInput.on("change", (_e, cx) => this.rename(cx));
-    this.textInput = InputState.new({ placeholder: "Emoji or text, space between frames: 🦆 🐥" });
+    this.textInput = InputState.new({ placeholder: "输入 Emoji 或文字，用空格分隔各帧：🦆 🐥" });
     this.textInput.on("change", (_e, cx) => this.retext(cx));
     this.syncInputs();
     this.scan(cx);
@@ -60,30 +60,30 @@ export class Editor {
     const usedBy = Object.entries(c.spaces).filter(([, v]) => v === this.setId).map(([k]) => k);
     const own = (this.pictures ?? []).filter((p) => p.own).map((p) => `- ${home}/${p.path}`);
     const job = convert ? [
-      `The main job: ${home}/${convert.path} is an animated SVG for the "${convert.slot}" slot. Herdr can't play SVG animations, so make an animated WebP (or GIF) that keeps its animation exactly: same timing, looping, transparent background, about 128 px tall. Every frame must be a whole frame (e.g. img2webp -kmin 0 -kmax 1); Herdr glitches on WebP frames that only carry what changed. Then set that slot to { "image": "<new file>", "motion": "own", "source": "${convert.path}" }. Tell me your plan and which tools you'd use first.${convert.error ? ` The editor's own conversion failed with: ${convert.error}` : ""}`,
+      `主要任务：${home}/${convert.path} 是 "${convert.slot}" 状态的动态 SVG。Herdr 无法直接播放 SVG 动画，请将其转换为动态 WebP（或 GIF），完整保留动画时序、循环播放、透明背景，高度约 128 px。每一帧必须是完整帧（例如 img2webp -kmin 0 -kmax 1），因为增量帧在 Herdr 中会花屏。然后把该状态设为 { "image": "<新文件路径>", "motion": "own", "source": "${convert.path}" }。请先告诉我你的方案和将使用的工具。${convert.error ? ` 编辑器内置转换报错：${convert.error}` : ""}`,
       ``,
     ] : [];
     const task = [
       ...job,
-      `I want to tweak the pictures of my Herdr "pond-agents" figure set "${set.name}" (id "${this.setId}"). Before changing anything, look at the pictures below, tell me briefly what you see (backgrounds, animations, sizes, how they'd look at 27-45 px on a dark sidebar), then ask me what I want done. Don't edit until I answer.`,
+      `我想调整我的 Herdr "pond-agents" 角色形象套装 "${set.name}"（id "${this.setId}"）的图片。修改之前，请先查看下面的图片，简要告诉我你看到的情况（背景、动画、尺寸，以及在深色侧边栏 27-45 px 下的显示效果），然后询问我具体想做什么。在我回复前不要修改任何文件。`,
       ``,
-      `The set, one figure per agent state:`,
+      `套装各智能体状态配置：`,
       ...lines,
       ``,
-      `Used by spaces: ${usedBy.length ? usedBy.join(", ") : "none (or the default, see below)"}. Default set: ${c.default}.`,
+      `当前使用的工作区：${usedBy.length ? usedBy.join("、") : "无（或沿用默认，见下方）"}。默认套装：${c.default}。`,
       ``,
-      `Other pictures in my folder ${home}/${OWN_DIR}/:`,
-      ...(own.length ? own : ["- (none)"]),
+      `目录 ${home}/${OWN_DIR}/ 中的其他图片：`,
+      ...(own.length ? own : ["- （无）"]),
       ``,
-      `How it works:`,
-      `- Settings file: ${configPath()}, JSON { "default": setId, "spaces": { spaceName: setId }, "sets": { setId: { "name", "slots": { working, blocked, waiting, done, idle } } } }. The app reloads it within seconds; keep it valid JSON and keep my other sets.`,
-      `- A figure is { "image": "<path relative to ${home}>", "motion": "own"|"none"|"bob"|"hop"|"wiggle"|"shake"|"pulse", "source"?: "<original it was made from>" }, or { "text": ["frame", ...], "ms": 180-800, "motion": ... } for emoji/text, or { "duck": "stab"|"angry"|"scowl"|"happy"|"content", "still"?: true } for the built-in duck.`,
-      `- Herdr plays GIF and animated WebP by themselves ("motion": "own" adds nothing on top). Their frames must be whole frames: WebPs whose frames only carry what changed lose parts of the picture. SVG draws still: CSS keyframes and SMIL don't run, only the first pose shows. To keep an SVG's animation, render it to an animated WebP/GIF; or split it into still per-state poses, each with a "motion".`,
-      `- Pictures render square, 27-45 px tall, on a dark background, so transparent backgrounds and tightly cropped, square-ish art work best. PNG, JPEG, GIF, WebP and SVG load.`,
-      `- Write new files into ${home}/${OWN_DIR}/${this.setId}/ and never overwrite my originals. Then point this set's slots at them in the settings file. Use whatever tools are on this machine (e.g. python, ImageMagick, rsvg-convert, ffmpeg); ask before installing anything.`,
+      `配置说明：`,
+      `- 配置文件：${configPath()}，JSON 结构 { "default": setId, "spaces": { spaceName: setId }, "sets": { setId: { "name", "slots": { working, blocked, waiting, done, idle } } } }。应用会在几秒内热重载；请保持合法 JSON 且不要破坏其他套装。`,
+      `- 形象格式：{ "image": "<相对 ${home} 的路径>", "motion": "own"|"none"|"bob"|"hop"|"wiggle"|"shake"|"pulse", "source"?: "<原始文件>" }，或 Emoji/文字 { "text": ["frame", ...], "ms": 180-800, "motion": ... }，或内置小黄鸭 { "duck": "stab"|"angry"|"scowl"|"happy"|"content", "still"?: true }。`,
+      `- Herdr 原生播放 GIF 和动态 WebP（"motion": "own" 不叠加额外动效），但要求每帧为完整帧。SVG 仅静态绘制，如需保留动画请转为动态 WebP/GIF 或拆分为静态帧配动效。`,
+      `- 图片以正方形渲染，高 27-45 px，背景较暗，透明背景与紧凑裁剪效果最佳。支持 PNG、JPEG、GIF、WebP 和 SVG。`,
+      `- 新文件请写入 ${home}/${OWN_DIR}/${this.setId}/，切勿覆盖原图，并在配置文件中指向新文件。可使用本机已有工具（如 python、ImageMagick、rsvg-convert、ffmpeg）；安装任何软件前请先询问我。`,
     ].join("\n");
     const argv = agentTaskArgv(this.agent?.run, this.agent?.key);
-    run("tab.new", { name: `Tweak ${set.name}`, folder: home, argv, task });
+    run("tab.new", { name: `调整 ${set.name}`, folder: home, argv, task });
     const overlay = props()?.overlay;
     if (overlay) closeOverlay(overlay);
   }
@@ -102,7 +102,7 @@ export class Editor {
     change(c);
     const saving = save(c);
     cx.spawn(async (cx) => {
-      try { await saving; this.error = null; } catch (e) { this.error = `Couldn't save: ${e.message ?? e}`; }
+      try { await saving; this.error = null; } catch (e) { this.error = `保存失败：${e.message ?? e}`; }
       cx.notify();
     });
   }
@@ -124,7 +124,7 @@ export class Editor {
     const name = this.nameInput.value();
     if (isShipped(this.setId) || allSets()[this.setId]?.name === name) return;
     this.renameTask?.cancel();
-    this.renameTask = cx.timer.after(350, (cx) => this.commit(cx, (c) => { const s = this.ownSet(c); if (s) s.name = name.trim() || "Untitled set"; }));
+    this.renameTask = cx.timer.after(350, (cx) => this.commit(cx, (c) => { const s = this.ownSet(c); if (s) s.name = name.trim() || "未命名套装"; }));
   }
 
   retext(cx) {
@@ -158,7 +158,7 @@ export class Editor {
     const from = allSets()[this.setId] ?? SHIPPED[DEFAULT_SET];
     const id = `set-${Date.now().toString(36)}`;
     const names = new Set(Object.values(allSets()).map((s) => s.name));
-    let name = isShipped(this.setId) ? `My ${from.name.replace(/^My /, "")}` : `${from.name} copy`;
+    let name = isShipped(this.setId) ? `我的${from.name.replace(/^我的/, "")}` : `${from.name} 副本`;
     for (let n = 2; names.has(name); n++) name = `${name.replace(/ \d+$/, "")} ${n}`;
     this.commit(cx, (c) => { c.sets[id] = { name, slots: clone(from.slots) }; });
     this.setId = id;
@@ -214,7 +214,7 @@ export class Editor {
   drop(cx, paths) {
     cx.spawn(async (cx) => {
       const added = await addPictures(paths).catch(() => []);
-      if (!added.length) { this.error = "Drop PNG, JPEG, GIF, WebP or SVG pictures."; cx.notify(); return; }
+      if (!added.length) { this.error = "请拖入 PNG、JPEG、GIF、WebP 或 SVG 图片。"; cx.notify(); return; }
       this.pictures = await library().catch(() => this.pictures);
       this.pickKind = null;
       if (isShipped(this.setId)) return cx.notify();
@@ -267,7 +267,7 @@ export class Editor {
       const s = sets[id];
       const on = id === this.setId;
       const n = uses(id);
-      const tags = [isShipped(id) ? "Built-in" : null, c.default === id ? "Default" : null, n ? `${n} space${n > 1 ? "s" : ""}` : null].filter(Boolean);
+      const tags = [isShipped(id) ? "内置" : null, c.default === id ? "默认" : null, n ? `${n} 个工作区` : null].filter(Boolean);
       return h_flex().id(`set-${id}`).px(8).py(6).gap(8).rounded(0).items_center().cursor_pointer()
         .when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(on ? t.selected : t.hover))
         .on_click((_e, cx) => this.select(cx, id))
@@ -279,12 +279,12 @@ export class Editor {
     const own = Object.keys(c.sets);
     return v_flex().w(220).h_full().flex_none().border_r(1).border_color(t.border).bg(t.chrome)
       .child(v_flex().id("set-list").flex_1().min_h(0).p(8).gap(2).overflow_y_scrollbar()
-        .child(div().px(8).pt(2).pb(4).text_size(11).text_color(t.dim).child("Built-in"))
+        .child(div().px(8).pt(2).pb(4).text_size(11).text_color(t.dim).child("内置"))
         .children(Object.keys(SHIPPED).map(row))
-        .child(div().px(8).pt(10).pb(4).text_size(11).text_color(t.dim).child("Yours"))
-        .when(own.length === 0, (el) => el.child(div().px(8).text_size(11.5).text_color(t.dim).child("None yet. Duplicate a set to make one.")))
+        .child(div().px(8).pt(10).pb(4).text_size(11).text_color(t.dim).child("自定义"))
+        .when(own.length === 0, (el) => el.child(div().px(8).text_size(11.5).text_color(t.dim).child("暂无自定义套装，复制内置套装即可创建。")))
         .children(own.map(row)))
-      .child(div().p(8).border_t(1).border_color(t.border).child(this.button(t, "new-set", "New set from this one", (cx) => this.duplicate(cx), { icon: "plus" })));
+      .child(div().p(8).border_t(1).border_color(t.border).child(this.button(t, "new-set", "以此新建套装", (cx) => this.duplicate(cx), { icon: "plus" })));
   }
 
   slotCards(t, set) {
@@ -301,18 +301,18 @@ export class Editor {
     const failed = this.convertError?.setId === this.setId && this.convertError.slot === this.slot ? this.convertError : null;
     return v_flex().gap(8)
       .child(h_flex().gap(6).flex_wrap().items_center()
-        .child(div().w(70).text_size(12).text_color(t.muted).child("Motion"))
-        .when(ownable, (el) => el.child(this.chip(t, "motion-own", busy ? "Converting…" : OWN_MOTION.label, spec.motion === "own",
+        .child(div().w(70).text_size(12).text_color(t.muted).child("动效"))
+        .when(ownable, (el) => el.child(this.chip(t, "motion-own", busy ? "转换中…" : OWN_MOTION.label, spec.motion === "own",
           (cx) => (busy ? null : spec.source && spec.motion !== "own" ? this.patchSpec(cx, { motion: "own" }) : this.keepOwn(cx, spec.image)))
-          .tooltip(pic?.needsConvert ? "Keep this SVG's own animation: turns it into a moving picture Herdr can play" : "Play the picture's own animation, nothing added")))
+          .tooltip(pic?.needsConvert ? "保留此 SVG 的自带动画：将其转换为 Herdr 可播放的动图" : "直接播放图片自带动画，不叠加额外动效")))
         .children(MOTIONS.map((m) => this.chip(t, `motion-${m.id}`, m.label, (spec.motion ?? "none") === m.id, (cx) => this.patchSpec(cx, { motion: m.id })))))
       .when(Boolean(pic?.needsConvert) && !busy && !failed && spec.motion !== "own", (el) => el.child(div().pl(78).text_size(11.5).text_color(t.dim)
-        .child("This SVG moves by itself, but Herdr shows SVGs still. Own animation keeps the movement.")))
+        .child("此 SVG 自带动画，但 Herdr 仅静态显示 SVG。选择「原图动画」可保留动态效果。")))
       .when(busy, (el) => el.child(div().pl(78).text_size(11.5).text_color(t.muted)
-        .child("Turning the SVG's animation into a moving picture… a few seconds.")))
+        .child("正在将 SVG 动画转换为动图… 请稍候几秒。")))
       .when(Boolean(failed), (el) => el.child(h_flex().pl(78).gap(8).items_center().flex_wrap()
         .child(div().text_size(11.5).text_color(t.blocked).child(failed.message))
-        .when(Boolean(this.agent), (el) => el.child(this.button(t, "convert-ai", `Convert with ${this.agent.name}`,
+        .when(Boolean(this.agent), (el) => el.child(this.button(t, "convert-ai", `使用 ${this.agent.name} 转换`,
           (cx) => this.tweakWithAI(cx, { path: failed.path, slot: failed.slot, error: failed.message }), { icon: "mods/company-agents/sparkles.svg" })))));
   }
 
@@ -320,12 +320,12 @@ export class Editor {
     const spec = specFor(set, this.slot);
     const kind = this.pickKind ?? kindOf(spec);
     const kinds = [
-      { id: "duck", label: "Duck", spec: { duck: "stab" } },
-      { id: "image", label: "Picture", spec: { image: this.pictures?.[0]?.path, motion: "bob" } },
+      { id: "duck", label: "小黄鸭", spec: { duck: "stab" } },
+      { id: "image", label: "图片", spec: { image: this.pictures?.[0]?.path, motion: "bob" } },
       { id: "text", label: "Emoji", spec: { text: ["🦆"], ms: 400, motion: "bob" } },
     ];
     const head = h_flex().gap(6).items_center()
-      .child(div().w(70).text_size(12).text_color(t.muted).child("Figure"))
+      .child(div().w(70).text_size(12).text_color(t.muted).child("形象"))
       .children(kinds.map((k) => this.chip(t, `kind-${k.id}`, k.label, kind === k.id, (cx) => {
         if (kind === k.id) return;
         this.pickKind = null;
@@ -340,9 +340,9 @@ export class Editor {
         .child(h_flex().gap(8).flex_wrap().children(MOODS.map((m) =>
           this.tile(t, `mood-${m.id}`, figure({ duck: m.id, still: spec.still }, 40), m.label, spec.duck === m.id, (cx) => this.patchSpec(cx, { duck: m.id })))))
         .child(h_flex().gap(6).items_center()
-          .child(div().w(70).text_size(12).text_color(t.muted).child("Motion"))
-          .child(this.chip(t, "duck-anim", "Animated", !spec.still, (cx) => this.patchSpec(cx, { still: undefined })))
-          .child(this.chip(t, "duck-still", "Still", Boolean(spec.still), (cx) => this.patchSpec(cx, { still: true }))));
+          .child(div().w(70).text_size(12).text_color(t.muted).child("动效"))
+          .child(this.chip(t, "duck-anim", "动态", !spec.still, (cx) => this.patchSpec(cx, { still: undefined })))
+          .child(this.chip(t, "duck-still", "静止", Boolean(spec.still), (cx) => this.patchSpec(cx, { still: true }))));
     } else if (kind === "image") {
       const pics = this.pictures ?? [];
       body = v_flex().gap(10)
@@ -354,31 +354,31 @@ export class Editor {
                   this.pickKind = null;
                   const motion = p.animated && !p.needsConvert ? "own" : spec.motion === "own" ? "bob" : spec.motion ?? "bob";
                   this.setSpec(cx, { image: p.path, motion });
-                }).tooltip(p.needsConvert ? "Animated SVG: pick it, then Own animation to keep its movement" : p.animated ? "Moves by itself" : p.name)))
+                }).tooltip(p.needsConvert ? "动态 SVG：选中后点击「原图动画」可保留动态效果" : p.animated ? "自带动画" : p.name)))
             : div().p(16).rounded(0).border(1).border_dashed().border_color(t.input).text_size(12).text_color(t.dim)
-              .child(this.pictures ? "No pictures yet. Drop PNG, GIF, WebP or SVG files here." : "Looking for pictures…")))
+              .child(this.pictures ? "暂无图片，请将 PNG、GIF、WebP 或 SVG 文件拖到此处。" : "正在扫描图片…")))
         .child(h_flex().gap(8).items_center()
-          .child(this.button(t, "open-folder", `Open ${OWN_DIR}/`, () => openFolder(), { icon: "folder" }))
-          .child(this.button(t, "rescan", "Refresh", (cx) => this.scan(cx)))
-          .child(div().text_size(11.5).text_color(t.dim).child("or drop pictures on this list. ▶ moves by itself.")))
+          .child(this.button(t, "open-folder", `打开 ${OWN_DIR}/`, () => openFolder(), { icon: "folder" }))
+          .child(this.button(t, "rescan", "刷新", (cx) => this.scan(cx)))
+          .child(div().text_size(11.5).text_color(t.dim).child("或直接拖入图片到此列表。▶ 表示自带动画。")))
         .when(kindOf(spec) === "image", (el) => el.child(this.motionRow(t, spec)));
     } else {
       body = v_flex().gap(10)
         .child(h_flex().gap(8).items_center()
-          .child(div().w(70).text_size(12).text_color(t.muted).child("Frames"))
+          .child(div().w(70).text_size(12).text_color(t.muted).child("动画帧"))
           .child(div().relative().flex_1().h(36).flex().items_center().children(box("#45475a", "#11111b", "#0b0c14")).child(Input.new(this.textInput).flex_1().h_full().px(10).bg("#00000000").text_size(14).text_color(t.foreground))))
         .child(h_flex().gap(4).flex_wrap().pl(78).children(EMOJI.map((e, i) =>
           div().id(`emoji-${i}`).size(30).flex().items_center().justify_center().rounded(0).text_size(18).cursor_pointer()
-            .hover((s) => s.bg(t.hover)).tooltip("Add as a frame")
+            .hover((s) => s.bg(t.hover)).tooltip("添加为一帧")
             .on_click((_e, cx) => {
               const list = [...words(this.textInput.value()), e];
               this.textInput.set_value(list.join(" "));
               this.patchSpec(cx, { text: list });
             }).child(e))))
         .child(h_flex().gap(6).items_center()
-          .child(div().w(70).text_size(12).text_color(t.muted).child("Speed"))
+          .child(div().w(70).text_size(12).text_color(t.muted).child("速度"))
           .children(SPEEDS.map((s) => this.chip(t, `speed-${s.ms}`, s.label, (spec.ms ?? 400) === s.ms, (cx) => this.patchSpec(cx, { ms: s.ms }))))
-          .child(div().text_size(11.5).text_color(t.dim).child("between frames")))
+          .child(div().text_size(11.5).text_color(t.dim).child("帧间隔")))
         .child(this.motionRow(t, spec));
     }
     return v_flex().relative().gap(12).p(18).children(box("#45475a", "#181825", "#11111b")).child(head).child(body);
@@ -395,17 +395,17 @@ export class Editor {
           .child(shipped
             ? div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child(set.name)
             : div().relative().flex_1().h(36).flex().items_center().children(box("#45475a", "#11111b", "#0b0c14")).child(Input.new(this.nameInput).flex_1().h_full().px(10).bg("#00000000").text_size(14).text_color(t.foreground)))
-          .child(this.button(t, "make-default", c.default === this.setId ? "Default" : "Use everywhere", (cx) => this.assign(cx, null, this.setId),
+          .child(this.button(t, "make-default", c.default === this.setId ? "已设默认" : "设为全局默认", (cx) => this.assign(cx, null, this.setId),
             { disabled: c.default === this.setId, icon: c.default === this.setId ? "check" : null }))
-          .when(!shipped, (el) => el.child(this.button(t, "ai", "Tweak with AI", (cx) => this.tweakWithAI(cx),
+          .when(!shipped, (el) => el.child(this.button(t, "ai", "AI 调整", (cx) => this.tweakWithAI(cx),
             { icon: "mods/company-agents/sparkles.svg", disabled: !this.agent })
-            .tooltip(this.agent ? `Ask ${this.agent.name} to fix this set's pictures: backgrounds, animated SVGs, sizes` : "No agent installed (programs.json run entries)")))
-          .child(this.button(t, "dup", "Duplicate", (cx) => this.duplicate(cx), { primary: shipped }))
-          .when(!shipped, (el) => el.child(this.button(t, "delete", "Delete", (cx) => this.remove(cx), { danger: true }))))
+            .tooltip(this.agent ? `让 ${this.agent.name} 帮你优化此套装图片：去背景、SVG 转动画、尺寸裁剪` : "未检测到已安装的智能体（检查 programs.json）")))
+          .child(this.button(t, "dup", "复制", (cx) => this.duplicate(cx), { primary: shipped }))
+          .when(!shipped, (el) => el.child(this.button(t, "delete", "删除", (cx) => this.remove(cx), { danger: true }))))
         .when(shipped, (el) => el.child(div().text_size(12).text_color(t.dim)
-          .child("Built-in sets can't be changed. Duplicate this one to pick your own figures.")))
+          .child("内置套装不可修改，点击「复制」即可自定义形象。")))
         .child(this.slotCards(t, set))
-        .child(div().text_size(12).text_color(t.muted).child(`${slot.label}: ${slot.hint.toLowerCase()}.`))
+        .child(div().text_size(12).text_color(t.muted).child(`${slot.label}：${slot.hint}。`))
         .when(!shipped, (el) => el.child(this.picker(t, set))));
   }
 
@@ -419,26 +419,26 @@ export class Editor {
       const own = name == null ? c.default : c.spaces[name];
       const shownId = name == null ? setIdFor(null, c) : setIdFor(name, c);
       const expanded = this.openRow === key;
-      const choices = [...(name == null ? [] : [{ id: null, label: `Default (${sets[setIdFor(null, c)]?.name})` }]),
+      const choices = [...(name == null ? [] : [{ id: null, label: `默认（${sets[setIdFor(null, c)]?.name}）` }]),
         ...Object.entries(sets).map(([id, s]) => ({ id, label: s.name || id }))];
       return v_flex().relative().children(box(expanded ? "#89b4fa" : "#45475a", "#181825", "#11111b"))
         .child(h_flex().id(`sp-${key}`).px(12).py(8).gap(12).items_center().cursor_pointer().rounded(0).hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => { this.openRow = expanded ? null : key; cx.notify(); })
           .child(v_flex().w(190).flex_none().min_w(0)
-            .child(div().truncate().text_color(faded ? t.dim : t.foreground).font_medium().child(name ?? "Every other space"))
+            .child(div().truncate().text_color(faded ? t.dim : t.foreground).font_medium().child(name ?? "其他工作区"))
             .child(div().truncate().text_size(11).text_color(t.dim)
-              .child(name == null ? "Spaces without their own pick" : faded ? "Not open right now" : own ? sets[own]?.name : "Uses the default")))
+              .child(name == null ? "未单独指定的工作区" : faded ? "当前未打开" : own ? sets[own]?.name : "使用默认套装")))
           .child(div().flex_1().min_w(0).overflow_hidden().child(this.strip(t, sets[shownId], 26, `strip-${key}`)))
           .child(div().text_size(12).text_color(t.muted).child(sets[shownId]?.name ?? ""))
           .child(svg(ICON(expanded ? "chevron-down" : "chevron-right")).size(12).flex_none().text_color(t.dim)))
         .when(expanded, (el) => el.child(h_flex().px(12).pb(10).gap(6).flex_wrap()
           .children(choices.map((ch) => this.chip(t, `pick-${key}-${ch.id}`, ch.label, (own ?? null) === ch.id || (name == null && ch.id === shownId),
             (cx) => { this.assign(cx, name, ch.id); this.openRow = null; })))
-          .when(faded, (el) => el.child(this.chip(t, `forget-${key}`, "Forget this space", false, (cx) => this.assign(cx, name, null))))));
+          .when(faded, (el) => el.child(this.chip(t, `forget-${key}`, "移除此工作区配置", false, (cx) => this.assign(cx, name, null))))));
     };
     return v_flex().id("spaces-body").flex_1().min_h(0).p(16).gap(8).overflow_y_scrollbar()
       .child(div().text_size(12).text_color(t.muted).pb(4)
-        .child("Each space can have its own figures. Pick by space name: a space named after its repo keeps its pick when reopened."))
+        .child("可为每个工作区单独指定形象；按工作区名称匹配，重新打开同一仓库时会自动沿用。"))
       .child(row(null, "default", false))
       .children(open.map((n, i) => row(n, `s${i}`, false)))
       .children(gone.map((n, i) => row(n, `g${i}`, true)));
@@ -454,17 +454,17 @@ export class Editor {
       .on_click((_e, cx) => { this.tab = id; cx.notify(); }).child(label);
     return v_flex().size_full().bg(t.popover).text_size(13).text_color(t.foreground)
       .child(h_flex().h(52).px(16).gap(10).flex_none().items_center().border_b(1).border_color(t.border)
-        .child(v_flex().child(div().text_size(14).font_semibold().child("Pond figures"))
-          .child(div().text_size(11).text_color(t.dim).child("How each agent state looks, per space")))
+        .child(v_flex().child(div().text_size(14).font_semibold().child("角色形象"))
+          .child(div().text_size(11).text_color(t.dim).child("按工作区自定义各状态下的智能体形象")))
         .child(div().flex_1())
-        .child(tab("sets", "Sets"))
-        .child(tab("spaces", "Spaces"))
+        .child(tab("sets", "套装"))
+        .child(tab("spaces", "工作区"))
         .child(div().id("close").relative().ml(8).size(30).flex().items_center().justify_center().cursor_pointer()
           .children(box("#45475a", "#181825", "#11111b"))
           .text_color(t.muted).hover((s) => s.text_color(t.foreground))
           .on_click(() => closeOverlay(props().overlay)).child(svg(ICON("x")).size(14))))
       .child(this.tab === "sets" ? this.setsTab(t, c) : this.spacesTab(t, c))
       .child(h_flex().h(30).px(16).flex_none().items_center().border_t(1).border_color(t.border).text_size(11).text_color(this.error ? t.blocked : t.dim)
-        .child(this.error ?? "Saved as you go to ~/.config/herdr-app/pond-agents.json"));
+        .child(this.error ?? "更改将自动保存至 ~/.config/herdr-app/pond-agents.json"));
   }
 }
