@@ -1,0 +1,19 @@
+{
+  "place": "none",
+  "title": "Copy Toast",
+  "overlay": {
+    "kind": "window",
+    "frame": "none",
+    "key": "copy-toast",
+    "keep": true,
+    "at": { "x": 0, "y": 0 }
+  },
+  "palette": [
+    {
+      "title": "Toggle Copy Toast Watcher",
+      "command": "mod.open",
+      "args": { "name": "copy-toast" },
+      "words": "copy clipboard toast"
+    }
+  ]
+}

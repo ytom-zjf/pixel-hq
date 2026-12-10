@@ -249,10 +249,10 @@ export default class Tabs extends View {
         .relative()
         // No z-index here: the held tab leaves a gap in its slot and is drawn last, so it rides over the others.
         .children(shown.map((c, i) => d?.moved && c.id === d.id ? div().flex_none().w((this.widths[c.id] ?? 0) / z).h(32) : item(c, i)))
+        .child(button("tab-new", "+", () => openOverlay({ mod: "company-new-menu", kind: "popup", frame: "none", width: 250, height: 512 })))
         .when(Boolean(d?.moved && shown[d.i]?.id === d.id), el => el.child(div().absolute().top(0).bottom(0)
           .left((d.ids.slice(0, d.i).reduce((a, id) => a + (this.widths[id] ?? 0) + 3 * z, 0) + d.dx) / z)
           .flex().items_center().child(item(shown[d.i], d.i)))))
-      .child(button("tab-new", "+", () => openOverlay({ mod: "company-new-menu", kind: "popup", frame: "none", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/company-tabs/win-min.svg").size(14) : "−", () => run("window.minimize")))
