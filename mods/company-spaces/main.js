@@ -101,6 +101,16 @@ export function tone(t, status) {
   return t[status] ?? t.unknown;
 }
 
+const MACHINE_STATE_LABEL = {
+  connected: "已连接",
+  connecting: "连接中",
+  asleep: "休眠",
+  unreachable: "无法访问",
+  needs_login: "需要登录",
+  offline: "离线",
+};
+const machineStateLabel = (state) => MACHINE_STATE_LABEL[state ?? "asleep"] ?? String(state ?? "asleep").replace(/_/g, " ");
+
 export default class Spaces extends View {
   init(_props, cx) {
     this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked }, null: not a repo
@@ -209,7 +219,7 @@ export default class Spaces extends View {
           if (r.code !== 0) {
             let error;
             try { error = JSON.parse(r.stdout || r.stderr).error?.message; } catch {}
-            throw new Error(error || r.stderr || r.stdout || "Couldn't connect.");
+            throw new Error(error || r.stderr || r.stdout || "无法连接。");
           }
         };
         if (!state.removed) {
@@ -364,7 +374,7 @@ export default class Spaces extends View {
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
-    const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "加载中…");
     if (!remote.length && collapsed) return loading(null) && !rows.length ? [loadingRow(null)] : rows.map((r) => this.compact(r, t));
     const rank = (m) => (this.order.includes(m) ? this.order.indexOf(m) : Infinity);
     const byDefault = [null, ...remote];
@@ -390,12 +400,12 @@ export default class Spaces extends View {
       const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t, line));
       const bullet = div().relative().w(20).h(20).flex_none().children(pix(line, 20, 20))
         .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
-          .child([...(m ?? "this computer")][0].toUpperCase()))
+          .child([...(m ?? "本机")][0].toUpperCase()))
         .when(!folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
       const icon = svg(`mods/company-spaces/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} 需要登录：请运行 ${login}。点击前往复制。` : m ? `${m} · ${connected ? "已连接" : machineStateLabel(machine?.state)}` : "本机"))
         .when(collapsed, el => el.cursor_pointer())
         .when(!collapsed, el => el.bg("#181825").mb(2).h(30).child(div().absolute().left(0).right(0).bottom(0).h(2).bg(line)))
         .hover(s => s.bg(t.hover))
@@ -409,7 +419,7 @@ export default class Spaces extends View {
         .when(!collapsed, el => el
           .when(Boolean(this.dragLine), el => el.cursor_grabbing())
           .when(!this.dragLine, el => el.cursor_grab())
-          .tooltip(m ? "Click to fold · drag to reorder lines · right-click to rename" : "Click to fold · drag to reorder lines")
+          .tooltip(m ? "点击折叠 · 拖拽调整线路顺序 · 右键重命名" : "点击折叠 · 拖拽调整线路顺序")
           .when(Boolean(m), el => el.on_mouse_down("right", (_e, cx) => this.startRename(m, cx)))
           .on_key_down((e, cx) => { if (renaming && e.key === "escape") { this.renaming = null; cx.stop_propagation(); cx.notify(); } })
           .on_hover((on, cx) => {
@@ -426,39 +436,39 @@ export default class Spaces extends View {
           .when(hovered, el => el.child(grip(t.dim))))
         .when(!collapsed, el => el.child(bullet))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
-        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(10).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} LINE`))
+        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(10).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${m ? m.toUpperCase() : "本机"} 线路`))
           .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(11).font_family(MONO).text_color(t.foreground))))
-          .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
+          .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child(machineStateLabel(machine?.state))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
-            .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
+            .child(div().max_w(140).truncate().child(repair?.error || "已重建 ·"))
             .child(div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted)
               .hover(s => s.text_color(t.foreground))
-              .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
+              .tooltip(repair?.error || "该主机已重建或更换，点击连接新实例。")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
-              .child(repair?.busy ? "Connecting…" : "Connect"))))
+              .child(repair?.busy ? "连接中…" : "连接"))))
           .when(hovered && connected, el => el.child(div().id(`machine-add-${lineKey}`).flex_none().px(4).hover(s => s.bg(t.hover).text_color(t.foreground))
-            .tooltip(`New station on ${m ?? "this computer"}`)
+            .tooltip(`在 ${m ?? "本机"} 新建工作区`)
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/company-spaces/plus.svg").size(10))))
-          .child(div().flex_none().child(`${mine.length} ${mine.length === 1 ? "station" : "stations"}`))
+          .child(div().flex_none().child(`${mine.length} 站`))
           .child(svg(`mods/company-spaces/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
         .text_size(12).text_color(t.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("space.new", { machine: m ?? "" })))
-        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
+        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`在 ${m ?? "本机"} 新建工作区`)
           .child(h_flex().size(18).border_1().border_color(t.dim).items_center().justify_center()
             .child(svg("mods/company-spaces/plus.svg").size(10))))
-        .when(!collapsed, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new station"));
+        .when(!collapsed, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("新建工作区"));
       if (!collapsed && rebuilt) return [head];
       const cell = collapsed ? railCell : (el) => el;
       const failed = !collapsed && this.renameError?.m === m ? [div().px(8).pl(36).pb(4).flex_none().text_size(11).text_color(t.blocked).child(this.renameError.message)] : [];
       const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
-        .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
+        .child(div().text_size(11).text_color(t.blocked).child("需要登录，请运行："))
         .child(h_flex().gap(5).items_center()
           .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
           .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2)
             .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
-            .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
+            .child(this.copiedLogin === login ? "已复制" : "复制")))] : [];
       const tail = collapsed && mine.length ? [] : [!mine.length && loading(m) ? loadingRow(m) : cell(empty)];
       if (collapsed) return [cell(head), ...guidance, ...(folded ? [] : [...mine.map(draw), ...tail])];
       const zone = (el) => el.relative().on_mouse_move((_e, cx) => this.overLineAt(m, cx)).on_mouse_up("left", (_e, cx) => { if (this.dragLine) { this.dropLine(m); cx.notify(); } });
@@ -489,7 +499,7 @@ export default class Spaces extends View {
       if (r.code !== 0) {
         let message;
         try { message = JSON.parse(r.stdout || r.stderr).error?.message; } catch {}
-        this.renameError = { m: from, message: message || r.stderr || r.stdout || "Couldn't rename this machine." };
+        this.renameError = { m: from, message: message || r.stderr || r.stdout || "无法重命名该主机。" };
       } else {
         const swap = (x) => (x === from ? to : x);
         this.order = this.order.map(swap);
@@ -524,7 +534,7 @@ export default class Spaces extends View {
   // branch goes when the name already says it (a worktree is named after its branch),
   // and master/main go: nearly every space is on one.
   gitTail(g, tree, name, t) {
-    const raw = g.branch ?? "detached";
+    const raw = !g.branch || g.branch === "(detached)" ? "游离状态" : g.branch;
     const same = (a) => a.toLowerCase() === name.toLowerCase();
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g.name) ? "" : g.name;
@@ -573,7 +583,7 @@ export default class Spaces extends View {
     const activeTab = (w.tabs ?? []).find((t) => t.active) ?? w.tabs?.[0];
     const ps = panes();
     const leadPane = ps.find((p) => p.tab === activeTab?.id && p.terminal) ?? ps.find((p) => (w.tabs ?? []).some((t) => t.id === p.tab) && p.terminal);
-    const raw = (g?.branch && g.branch !== "(detached)") ? g.branch : (w.branch || leadPane?.branch || (g?.branch === "(detached)" ? "detached" : null));
+    const raw = (g?.branch && g.branch !== "(detached)") ? g.branch : (w.branch || leadPane?.branch || (g?.branch === "(detached)" ? "游离状态" : null));
     const repoName = g?.name || (leadPane?.cwd ? base(leadPane.cwd) : null);
     const branchLabel = raw ? (repoName && repoName.toLowerCase() !== w.name.toLowerCase() && repoName.toLowerCase() !== raw.toLowerCase() ? `${repoName} · ${raw}` : raw) : null;
     const done = count("done");
@@ -586,10 +596,10 @@ export default class Spaces extends View {
     };
     // Most urgent first, so a narrow card loses the least important chip.
     const chips = [
-      ...(blocked > 0 ? [chip(`${blocked} needs you`, "#f38ba8", true)] : []),
-      ...(working > 0 ? [chip(`${working} typing`, "#89b4fa")] : []),
-      ...(done > 0 ? [chip(`${done} shipped`, "#a6e3a1")] : []),
-      ...(idle > 0 ? [chip(`${idle} break`, "#9399b2")] : []),
+      ...(blocked > 0 ? [chip(`${blocked} 需要你`, "#f38ba8", true)] : []),
+      ...(working > 0 ? [chip(`${working} 工作中`, "#89b4fa")] : []),
+      ...(done > 0 ? [chip(`${done} 已完成`, "#a6e3a1")] : []),
+      ...(idle > 0 ? [chip(`${idle} 空闲`, "#9399b2")] : []),
     ];
     const glyph = div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
     return h_flex().size_full().gap(11).items_center().px(4)
@@ -607,10 +617,10 @@ export default class Spaces extends View {
             .child(div().min_w(0).truncate().text_color("#89b4fa").child(branchLabel))
             .child(div().flex_none().child("·"))
           )
-          .child(div().flex_none().child(crew.length ? `${crew.length} aboard` : "no service"))
+          .child(div().flex_none().child(crew.length ? `${crew.length} 位在岗` : "暂无智能体"))
           .when(g?.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`↑${g.ahead}`)))
           .when(g?.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`↓${g.behind}`))))
-        .child(h_flex().gap(4).items_center().min_w(0).overflow_hidden().tooltip(`${working} typing · ${blocked} need you · ${done} shipped · ${idle} on break`).children(chips.length ? chips : [div().text_size(10).font_family(MONO).text_color(t.dim).child("dark floor")])));
+        .child(h_flex().gap(4).items_center().min_w(0).overflow_hidden().tooltip(`${working} 工作中 · ${blocked} 需要你 · ${done} 已完成 · ${idle} 空闲`).children(chips.length ? chips : [div().text_size(10).font_family(MONO).text_color(t.dim).child("楼层熄灯")])));
   }
 
   row({ w, i, g, tree }, t, line) {
@@ -716,7 +726,7 @@ export default class Spaces extends View {
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
-        .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(t.dim).child("SPACES")))
+        .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(t.dim).child("工作区")))
         .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("space.new")).child(plus(t.muted))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
