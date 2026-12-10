@@ -58,7 +58,7 @@ export default class Agents extends View {
     cx.timer.every(3000, loadNames);
     this.folded = new Set();
     // Made here, not in the task below: an input state created inside a task is released when it ends.
-    const sessionSearch = InputState.new({ placeholder: "Find a session" });
+    const sessionSearch = InputState.new({ placeholder: "搜索会话" });
     sessionSearch.on("change", (_e, cx) => cx.notify());
     if (!checking() && window()?.platform === "macos") cx.spawn(async (cx) => {
       // Older updaters may fall back to a file list that predates this optional panel.
@@ -78,15 +78,15 @@ export default class Agents extends View {
     this.query = "";
     this.typing = false;
     this.firstHit = null;
-    this.searchInput = InputState.new({ placeholder: "Find staff" });
+    this.searchInput = InputState.new({ placeholder: "搜索智能体" });
     this.searchInput.on("change", (_e, cx) => { this.query = this.searchInput.value(); cx.notify(); });
     this.searchInput.on("submit", () => { if (this.firstHit) run("pane.focus", { pane: this.firstHit }); });
     this.searchInput.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });
     this.searchInput.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     // Hiring: a new staff member gets their own git worktree and branch, named after the ticket.
     this.hiring = { open: false, program: "claude", busy: false, error: "" };
-    this.ticketInput = InputState.new({ placeholder: "Ticket, e.g. UC-1234" });
-    this.repoInput = InputState.new({ placeholder: "Repo folder" });
+    this.ticketInput = InputState.new({ placeholder: "工单号，如 UC-1234" });
+    this.repoInput = InputState.new({ placeholder: "仓库目录" });
     this.ticketInput.on("submit", (_e, cx) => this.doHire(cx));
     this.repoInput.on("submit", (_e, cx) => this.doHire(cx));
     // Who is about to step on whom: every few seconds, ask git what each desk has changed.
@@ -366,7 +366,7 @@ export default class Agents extends View {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/company-agents/pixel-spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
     if (a.status === "blocked" && compact) return div().size(14).flex_none().border(1).border_color(t.blocked + "88").bg(t.blocked + "26").text_size(9).font_bold().font_family("JetBrains Mono").text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).border(1).border_color(t.blocked + "88").bg(t.blocked + "26").text_size(9.5).font_bold().font_family("JetBrains Mono").text_color(t.blocked).flex().items_center().child("NEEDS YOU");
+    if (a.status === "blocked") return div().flex_none().px(6).h(18).border(1).border_color(t.blocked + "88").bg(t.blocked + "26").text_size(9.5).font_bold().font_family("JetBrains Mono").text_color(t.blocked).flex().items_center().child("需要你");
     // Idle: a ring; done: a dot.
     if (a.status === "idle") return div().size(6).mx(3).flex_none().border(1).border_color(t.idle ?? t.dim);
     return div().size(6).mx(3).flex_none().bg(a.status === "done" ? color : "#00000000");
@@ -511,31 +511,31 @@ export default class Agents extends View {
     const spot = (id, x, y, w, h, tip, act) => div().id(id).absolute().left(x).top(y).w(w).h(h).cursor_pointer().tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => { cx.stop_propagation(); act(cx); });
-    const word = { working: "at work", blocked: "needs you", done: "shipped", idle: "quiet" };
+    const word = { working: "工作中", blocked: "需要你", done: "已完成", idle: "空闲" };
     const out = [];
     Lo.buildings.forEach((b, k) => {
       const sp = o.spaces[k];
-      if (sp) out.push(spot(`bld-${sp.id}`, b.x, b.y - 4, b.w, b.h + 4, `${sp.name} · ${word[sp.status] ?? "quiet"}${sp.active ? " · you are here" : " · click to go there"}`,
+      if (sp) out.push(spot(`bld-${sp.id}`, b.x, b.y - 4, b.w, b.h + 4, `${sp.name} · ${word[sp.status] ?? "空闲"}${sp.active ? " · 当前所在" : " · 点击切换"}`,
         () => run("space.select", { id: sp.id })));
     });
     const openToday = () => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 300, height: 214, props: { today: true } });
-    out.push(spot("wall-clock", Lo.cx - Lo.rr, Lo.cy - Lo.rr, Lo.rr * 2, Lo.rr * 2, "Today: tasks shipped, time at work, busiest floor", openToday));
+    out.push(spot("wall-clock", Lo.cx - Lo.rr, Lo.cy - Lo.rr, Lo.rr * 2, Lo.rr * 2, "今日概况：已完成任务、工作时长、最忙工作区", openToday));
     if (!Lo.sign && o.needYou > 0) out.push(spot("wall-badge", Lo.cx + Lo.rr - 6, Lo.cy + Lo.rr - 8, 12, 10,
-      `${o.needYou} ${o.needYou > 1 ? "agents need" : "agent needs"} you · click to see who`, () => this.openNeedsYou()));
+      `${o.needYou} 个智能体需要你 · 点击查看列表`, () => this.openNeedsYou()));
     if (Lo.board) out.push(this.wallBoard(Lo.board, o, spot));
     if (Lo.sign && o.needYou) out.push(spot("wall-sign", Lo.sign.x, Lo.sign.y, Lo.sign.w, Lo.sign.h,
-      o.needYou ? `${o.needYou} ${o.needYou > 1 ? "agents need" : "agent needs"} you · click to see who` : "Nobody needs you right now", () => this.openNeedsYou()));
+      o.needYou ? `${o.needYou} 个智能体需要你 · 点击查看列表` : "当前无人需要你", () => this.openNeedsYou()));
     out.push(spot("wall-rack", Lo.rackX, Lo.rackTop, Lo.rackCab, Lo.base - Lo.rackTop,
-      o.load ? `${o.load} running across the office (sub-agents and shell jobs) · click for the list` : "Nothing running in the background · click for the list", () => this.openWorkload()));
+      o.load ? `大厅后台共 ${o.load} 项运行中（子智能体与后台任务）· 点击查看` : "当前无后台任务 · 点击查看", () => this.openWorkload()));
     const done = everyone.filter((a) => a.status === "done" && !this.settled.has(a.address));
     out.push(spot("wall-cooler", Lo.cooler.x, Lo.cooler.y, Lo.cooler.w, Lo.cooler.h,
-      done.length ? `Break room: send ${done.length} finished staff on a break` : "Break room: nobody has finished a task", (cx) => {
+      done.length ? `茶水间：让 ${done.length} 位已完成智能体休息下班` : "茶水间：暂无已完成任务的智能体", (cx) => {
         for (const a of done) this.settled.add(a.address);
         try { localStorage.setItem("settled", JSON.stringify([...this.settled])); } catch { /* storage disabled: settled until restart */ }
         cx.notify();
       }));
     out.push(spot("wall-plant", Lo.plant.x, Lo.plant.y, Lo.plant.w, Lo.plant.h,
-      `${o.shipped} task${o.shipped === 1 ? "" : "s"} shipped today${o.droop ? " · drooping: someone has waited on you for over 5 minutes" : ""}`, openToday));
+      `今日已完成 ${o.shipped} 项任务${o.droop ? " · 盆栽蔫了：有智能体已等待你超过 5 分钟" : ""}`, openToday));
     return out;
   }
 
@@ -543,20 +543,20 @@ export default class Agents extends View {
   // what just happened, today's score and any context running full. Red, and still, while someone needs you. Native frames only.
   wallBoard(B, o, spot) {
     const d = o.board ?? {}, now = Date.now();
-    const ago = (t) => { const m = Math.max(0, Math.round((now - t) / 60000)); return m < 1 ? "NOW" : m < 60 ? `${m}M` : `${Math.floor(m / 60)}H`; };
-    const hm = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m}M` : `${Math.floor(m / 60)}H${String(m % 60).padStart(2, "0")}M`; };
+    const ago = (t) => { const m = Math.max(0, Math.round((now - t) / 60000)); return m < 1 ? "刚刚" : m < 60 ? `${m}分前` : `${Math.floor(m / 60)}时前`; };
+    const hm = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}时${String(m % 60).padStart(2, "0")}分`; };
     const fuel = d.fuel?.[0] ?? null;
     const gw = fuel ? 24 : 0, tx = B.x + gw + 5, tw = B.w - gw - 8;
     const fit = Math.max(8, Math.floor((tw - 2) / 4.55));
     const needs = o.needYou > 0;
     const panels = needs
-      ? [`! ${[...new Set(d.blocked ?? [])].filter(Boolean).join(", ") || `${o.needYou}`} NEED${o.needYou > 1 ? "" : "S"} YOU`]
+      ? [`! ${[...new Set(d.blocked ?? [])].filter(Boolean).join(", ") || `${o.needYou}位`} 需要你`]
       : [
-          ...(d.events ?? []).filter((e) => now - e.at < 6 * 3600000).slice(0, 3).map((e) => `${e.who} ${e.kind === "shipped" ? "SHIPPED" : "WAITED"} ${ago(e.at)}`),
-          `${o.shipped ?? 0} SHIPPED TODAY`,
-          ...((d.workMs ?? 0) >= 60000 ? [`${hm(d.workMs)} AT WORK`] : []),
-          ...(d.hot ?? []).slice(0, 2).map((h) => `${h.who} CONTEXT ${h.p}%`),
-          ...(o.load ? [`${o.load} HELPER${o.load > 1 ? "S" : ""} AT WORK`] : []),
+          ...(d.events ?? []).filter((e) => now - e.at < 6 * 3600000).slice(0, 3).map((e) => `${e.who} ${e.kind === "shipped" ? "已完成" : "等待中"} ${ago(e.at)}`),
+          `今日已完成 ${o.shipped ?? 0}`,
+          ...((d.workMs ?? 0) >= 60000 ? [`工作时长 ${hm(d.workMs)}`] : []),
+          ...(d.hot ?? []).slice(0, 2).map((h) => `${h.who} 上下文 ${h.p}%`),
+          ...(o.load ? [`${o.load} 个助手工作中`] : []),
         ];
     // Short panels hold for 3 s; long ones scroll through once, then hold. 250 ms a frame.
     const frames = [];
@@ -582,8 +582,8 @@ export default class Agents extends View {
       }),
       div().absolute().left(B.x + gw + 1).top(B.y + 3).w(1).h(B.h - 6).bg("#2e3250"),
     ] : [];
-    const fuelTip = (d.fuel ?? []).map((f) => `${f.who} ${f.q}% left${f.reset ? ` (resets ${new Date(f.reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}`).join(" · ");
-    const tip = [...panels.map((p) => p.charAt(0) + p.slice(1).toLowerCase()), fuelTip ? `Usage window: ${fuelTip}` : null].filter(Boolean).join("\n");
+    const fuelTip = (d.fuel ?? []).map((f) => `${f.who} 剩余 ${f.q}%${f.reset ? `（${new Date(f.reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} 重置）` : ""}`).join(" · ");
+    const tip = [...panels, fuelTip ? `额度窗口：${fuelTip}` : null].filter(Boolean).join("\n");
     const board = div().absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
       // the bezel, a dark face with faint scanlines, two bolts
       .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#0a0c1a"))
@@ -652,18 +652,18 @@ export default class Agents extends View {
   // Only when the agent is idle, so nothing is typed into a busy terminal.
   pileClick(a, cx) {
     const now = Date.now();
-    if (a.status === "working" || a.status === "blocked") { this.hint = { addr: a.address, text: a.status === "working" ? "busy: wait for it" : "answer it first", until: now + 3000 }; cx.notify(); return; }
+    if (a.status === "working" || a.status === "blocked") { this.hint = { addr: a.address, text: a.status === "working" ? "忙碌中：请稍候" : "请先回复该智能体", until: now + 3000 }; cx.notify(); return; }
     if (this.hint?.armed && this.hint.addr === a.address && now < this.hint.until) {
-      this.hint = { addr: a.address, text: "compacting...", until: now + 8000 };
+      this.hint = { addr: a.address, text: "正在压缩上下文...", until: now + 8000 };
       const targetAddr = typeof a.address === "string" && a.address.includes("/") ? a.address.split("/").pop() : a.address;
       hc(["send", targetAddr, "/compact"]).catch(() => null);
-    } else this.hint = { addr: a.address, text: "click the papers again to /compact", armed: true, until: now + 6000 };
+    } else this.hint = { addr: a.address, text: "再次点击纸堆以执行 /compact", armed: true, until: now + 6000 };
     cx.notify();
   }
 
   nudge(a, cx, otherSpace = false) {
     const now = Date.now();
-    this.hint = { addr: a.address, text: "nudged! ⚡", until: now + 3500 };
+    this.hint = { addr: a.address, text: "已拍醒！⚡", until: now + 3500 };
     this.nudged.set(a.address, now + 3000);
     if (otherSpace) run("agent.focus", { terminal: a.address });
     else run("pane.focus", { pane: a.pane });
@@ -846,6 +846,7 @@ export default class Agents extends View {
       });
     }
 
+    const STATUS_LABEL = { working: "工作中", blocked: "需要你", done: "已完成", idle: "空闲" };
     const row = (a, i, subs = []) => {
       const pic = figureFor(a.space_name, a.status, 45, this.waitOf(a.address, a.status, now), speciesOf(progOf(a)));
       const more = detail.get(a.address);
@@ -874,7 +875,7 @@ export default class Agents extends View {
         .text_color(t.dim)
         .cursor_pointer()
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip(isPinned ? "Unpin" : "Pin to the top")
+        .tooltip(isPinned ? "取消置顶" : "置顶")
         .on_click((_e, cx) => {
           cx.stop_propagation();
           run("terminal.pin", { terminal: a.address, pinned: !isPinned });
@@ -908,7 +909,7 @@ export default class Agents extends View {
         })
         .on_click(() => run("pane.focus", { pane: a.pane }))
         .child(div().id(`agent-fold-${a.address}`)
-          .tooltip(`${a.program?.name ? `${a.program.name} · ` : ""}${a.status} · right-click to change figures`)
+          .tooltip(`${a.program?.name ? `${a.program.name} · ` : ""}${STATUS_LABEL[a.status] ?? a.status} · 右键更换形象`)
           .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openFigures(a.space_name); })
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
@@ -927,7 +928,7 @@ export default class Agents extends View {
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
     // space are next to each other in agents(), so neighbours make a group.
-    const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
+    const groups = pinned.length ? [{ id: "pinned", label: "置顶", status: null, members: pinned }] : [];
     for (const a of rest) {
       const r = rankOf(a) || RANK.idle;
       const id = byPriority ? `sec-${r}` : `sp-${a.space}`;
@@ -1001,7 +1002,7 @@ export default class Agents extends View {
       cx.notify();
     };
     const ROLES = (a) => ((shared("pixel-hq.names") ?? {})[a.pane]?.role ?? agentOf(a.program?.key)?.role ?? "").toLowerCase();
-    const STATE = { working: "typing working busy", idle: "idle break coffee snooze urge sleeping", done: "shipped done finished", blocked: "needs you blocked waiting" };
+    const STATE = { working: "typing working busy 工作中 忙碌 敲代码", idle: "idle break coffee snooze urge sleeping 空闲 休息 打盹", done: "shipped done finished 已完成 完成", blocked: "needs you blocked waiting 需要你 待处理 等待" };
     const q = this.query.trim().toLowerCase();
     const hitOf = (a) => !q || q.split(/\s+/).every((w) => [detail.get(a.address), a.space_name, label(a), a.program?.name, ROLES(a), STATE[a.status]].join(" ").toLowerCase().includes(w));
     const hits = list.filter(hitOf);
@@ -1063,8 +1064,8 @@ export default class Agents extends View {
       // The desk's branch (its own worktree, ideally) and whether another desk is about to step on it.
       const branch = paneBy.get(a.pane)?.branch ?? null;
       const cl = this.clash.get(a.address) ?? null;
-      const clText = cl ? (cl.kind === "file" ? `clash: ${String(cl.files[0] ?? "").split("/").pop()}${cl.files.length > 1 ? ` +${cl.files.length - 1}` : ""}` : "same folder") : "";
-      const clTip = cl ? (cl.kind === "file" ? `Another desk also changed ${cl.files.join(", ")}` : "Another desk is working in this same folder") : "";
+      const clText = cl ? (cl.kind === "file" ? `冲突: ${String(cl.files[0] ?? "").split("/").pop()}${cl.files.length > 1 ? ` +${cl.files.length - 1}` : ""}` : "同目录") : "";
+      const clTip = cl ? (cl.kind === "file" ? `另一工位也修改了 ${cl.files.join(", ")}` : "另一智能体正在同一目录中工作") : "";
       const when = this.since(a);
       const waited = now - when;
       const unseen = this.waitOf(a.address, a.status, now);
@@ -1173,7 +1174,7 @@ export default class Agents extends View {
           const sheets = Array.from({ length: n }, (_, k) => div().absolute().left(kk(1) + ((k * 7) % 3 - 1) * kk(1)).top((n - 1 - k) * sh + kk(2)).w(kk(15)).h(sh)
             .bg(k >= n - 2 && hot ? (k === n - 1 ? "#f5b8c0" : "#f0cbd0") : k % 2 ? "#e9e2d4" : "#f6f1e7").border_b(1).border_color("#b9b19f"));
           const pile = div().id(`pile-${a.address}`).absolute().left(petW - kk(25)).top(PET * 0.84 - n * sh - kk(4)).w(kk(18)).h(n * sh + kk(6)).cursor_pointer()
-            .tooltip(`Context ${ctxPct}% used · click to /compact`)
+            .tooltip(`上下文已用 ${ctxPct}% · 点击执行 /compact`)
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .on_click((_e, cx) => { cx.stop_propagation(); this.pileClick(a, cx); })
             .children(sheets);
@@ -1183,7 +1184,7 @@ export default class Agents extends View {
         })
         .when(a.status === "done", (el) => el.child(div().id(`settle-${a.address}`).absolute().left(-kk(3)).top(-kk(13)).w(kk(13)).h(kk(13))
           .bg("#a6e3a1").flex().items_center().justify_center().cursor_pointer()
-          .tooltip("Settle: this staff clocks out until their next task")
+          .tooltip("收工：暂时让该智能体下班，待下次任务回归")
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .on_click((_e, cx) => {
             cx.stop_propagation();
@@ -1207,12 +1208,12 @@ export default class Agents extends View {
         })
         .on_mouse_up("left", (_e, cx) => endDrag(cx))
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openFigures(a.space_name); })
-        .tooltip(`${a.program?.name ?? ""} · ${isUrge ? `idle for ${duration(waited)} · click to focus` : isSnooze ? `snoozing (${duration(waited)}) · click to focus` : a.status} · ${text}${allSpaces && a.space_name && text !== a.space_name ? ` [${a.space_name}]` : ""}${branch ? ` · ${branch}` : ""}${clTip ? ` · ${clTip}` : ""}${ctx ? ` · ${vitalsTip(ctx)}` : ""}${act.interns.length ? ` · ${act.interns.length} sub-agent${act.interns.length > 1 ? "s" : ""}` : ""}${act.jobs ? ` · ${act.jobs} shell job${act.jobs > 1 ? "s" : ""}${act.long ? ` (${act.long} over a minute)` : ""}` : ""} · drag to move`)
+        .tooltip(`${a.program?.name ?? ""} · ${isUrge ? `已空闲 ${duration(waited)} · 点击聚焦` : isSnooze ? `打盹中（${duration(waited)}）· 点击聚焦` : (STATUS_LABEL[a.status] ?? a.status)} · ${text}${allSpaces && a.space_name && text !== a.space_name ? ` [${a.space_name}]` : ""}${branch ? ` · ${branch}` : ""}${clTip ? ` · ${clTip}` : ""}${ctx ? ` · ${vitalsTip(ctx)}` : ""}${act.interns.length ? ` · ${act.interns.length} 个子智能体` : ""}${act.jobs ? ` · ${act.jobs} 个后台任务${act.long ? `（${act.long} 个超 1 分钟）` : ""}` : ""} · 拖动调整位置`)
         .child(seat)
         .child(div().mt(6).max_w(Math.max(petW + 22, cellW - 4)).px(5).h(15).flex().items_center()
           .bg(this.hint?.addr === a.address ? "#cba6f7" : cl ? (cl.kind === "file" ? "#ff5370" : "#f9b84a") : a.focused || (q && hitOf(a)) ? "#f9e2af" : hot ? "#f38ba8" : isUrge ? "#fab387" : isSnooze ? "#45475a" : "#0f111acc")
           .text_size(10.5).text_color(this.hint?.addr === a.address ? "#1e1233" : cl ? "#2a0f16" : a.focused || (q && hitOf(a)) ? "#2a1a14" : isUrge ? "#1e1e2e" : isSnooze ? "#cdd6f4" : "#ffffff").truncate()
-          .child(this.hint?.addr === a.address ? this.hint.text : cl ? clText : `${text}${when && cellW >= 90 ? (isUrge ? ` · idle ${duration(waited)} ⏰` : isSnooze ? ` · zzz ${duration(waited)}` : ` · ${duration(waited)}`) : ""}`))
+          .child(this.hint?.addr === a.address ? this.hint.text : cl ? clText : `${text}${when && cellW >= 90 ? (isUrge ? ` · 空闲 ${duration(waited)} ⏰` : isSnooze ? ` · 打盹 ${duration(waited)}` : ` · ${duration(waited)}`) : ""}`))
         .when(Boolean(branch) || Boolean(modelTxt), (el) => el.child(h_flex().mt(2).gap(3).items_center().max_w(Math.max(petW + 22, cellW - 4)).text_size(9.5)
           .when(Boolean(branch), (el) => el
             .child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#89b4fa"))))
@@ -1284,7 +1285,7 @@ export default class Agents extends View {
       .when(Math.max(64, Math.min(110, Math.round(sz.width * 0.27 / 4) * 4)) >= 64, (el) => {
         const m = shared("pixel-hq.music");
         const isPlaying = Boolean(m?.playing);
-        const title = m?.title || "Pixel MusicBox";
+        const title = m?.title || "Pixel 音乐盒";
         const snap = (v) => Math.round(v / 4) * 4;
         const yH = snap(snap(sz.height) * 0.3);
         const base = yH - 8;
@@ -1301,16 +1302,16 @@ export default class Agents extends View {
             .w(22)
             .h(16)
             .cursor_pointer()
-            .tooltip(isPlaying ? `📻 ${title} · Click to open controls` : "📻 Pixel MusicBox · Click to open")
+            .tooltip(isPlaying ? `📻 ${title} · 点击打开控制面板` : "📻 Pixel 音乐盒 · 点击打开")
             .on_click((_e, cx) => {
               cx.stop_propagation();
               run("mod.open", { name: "company-music" });
             })
         );
       })
-      .when(list.length === 0 && settledFloor === 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg("#0f111acc").border_1().border_color("#313244").text_size(12).text_color("#ffffff").child("No staff on this floor yet. Hire one with the + above, or start an agent in this space.")))
-      .when(list.length === 0 && settledFloor > 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg("#0f111acc").border_1().border_color("#313244").text_size(12).text_color("#a6e3a1").child("Everyone shipped has clocked out. Click the ✓ settled chip in the corner to bring them back.")))
-      .when(hidden > 0, (el) => el.child(div().absolute().right(8).top(horizon + 6).px(8).py(3).bg("#11111bdd").border_1().border_color("#45475a").text_size(11).text_color("#cdd6f4").child(`+${hidden} more · narrow the panel to list all`)))
+      .when(list.length === 0 && settledFloor === 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg("#0f111acc").border_1().border_color("#313244").text_size(12).text_color("#ffffff").child("当前工作区暂无智能体。点击上方 + 招募，或在此工作区启动智能体。")))
+      .when(list.length === 0 && settledFloor > 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg("#0f111acc").border_1().border_color("#313244").text_size(12).text_color("#a6e3a1").child("已完成任务的智能体均已下班。点击角落的「✓ 已收工」标签即可召回。")))
+      .when(hidden > 0, (el) => el.child(div().absolute().right(8).top(horizon + 6).px(8).py(3).bg("#11111bdd").border_1().border_color("#45475a").text_size(11).text_color("#cdd6f4").child(`还有 ${hidden} 位 · 收窄面板以列表查看全部`)))
       .children(links)
       .children(this.drag?.moved ? [...pets.filter((_, i) => seated[i].address !== this.drag.addr), ...pets.filter((_, i) => seated[i].address === this.drag.addr)] : pets)
       .when(Boolean(this.notice), (el) => {
@@ -1319,9 +1320,9 @@ export default class Agents extends View {
         return el.child(box.cursor_pointer().on_click((_e, cx) => { this.notice = null; cx.notify(); }).child(this.notice));
       })
       .when(settledCount > 0, (el) => el.child(div().id("settled-undo").absolute().right(8).top(this.notice ? horizon + 84 : horizon + 6).px(8).py(3).bg("#11111bdd").border_1().border_color("#45475a").text_size(11).text_color("#a6e3a1").cursor_pointer()
-        .tooltip("Bring settled staff back on every floor")
+        .tooltip("召回所有工作区中已收工的智能体")
         .on_click((_e, cx) => { this.settled.clear(); try { localStorage.removeItem("settled"); } catch { /* storage disabled: next render retries */ } cx.notify(); })
-        .child(`✓ ${settledCount} settled`)));
+        .child(`✓ ${settledCount} 已收工`)));
 
     // Pixel UI: notched 2px frames, a hard bottom shadow, a mono caps title and a hand-drawn magnifier.
     const frame = (bc, bg) => [
@@ -1374,26 +1375,26 @@ export default class Agents extends View {
             .children(frame("#45475a", "#181825"))
             .child(h_flex().size_full().px(8).gap(6).items_center().justify_between()
               .child(h_flex().min_w(0).gap(6).items_center().child(corgi)
-                .child(div().min_w(0).truncate().font_family(mono).font_bold().text_size(10).text_color("#89b4fa").child(allSpaces ? `ALL SPACES · ${list.length}` : "ENGINEERING FLOOR")))
+                .child(div().min_w(0).truncate().font_family(mono).font_bold().text_size(10).text_color("#89b4fa").child(allSpaces ? `全部工作区 · ${list.length}` : "研发大厅")))
               .child(h_flex().gap(7).items_center().flex_none()
                 .when(blockedAll.length > 0, (el) => el.child(div().id("ag-needs-you").relative().w(14).h(14).flex_none().cursor_pointer()
-                  .tooltip(`${blockedAll.length} ${blockedAll.length === 1 ? "agent needs" : "agents need"} you · open the list`)
+                  .tooltip(`${blockedAll.length} 个智能体需要你 · 打开列表`)
                   .on_click(() => this.openNeedsYou())
                   .children([[6, 0, 2, 1], [4, 1, 6, 1], [3, 2, 8, 1], [2, 3, 10, 7], [1, 10, 12, 2], [0, 12, 14, 1], [5, 13, 4, 1], [6, 14, 2, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#f9e2af")))
                   .child(div().absolute().right(-5).top(-5).min_w(10).h(10).px(2).border_1().border_color("#11111b").bg("#f38ba8").flex().items_center().justify_center().text_size(7.5).font_bold().text_color("#11111b").child(String(blockedAll.length)))))
                 .when(Boolean(this.fileError), (el) => el.child(div().id("ag-file-error").text_size(11).font_bold().text_color(t.blocked)
-                  .tooltip(`${this.fileError}. Using the last good figures.`).child("!")))
+                  .tooltip(`${this.fileError}。当前继续使用上次有效形象配置。`).child("!")))
                 .child(div().id("ag-hire").relative().w(14).h(14).flex_none().cursor_pointer()
-                  .tooltip("Hire staff: a new agent in its own git worktree")
+                  .tooltip("招募智能体：在独立 Git worktree 中启动新智能体")
                   .on_click((_e, cx) => this.openHire(cx))
                   .children([[5, 1, 4, 12], [1, 5, 12, 4]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg(this.hiring.open ? "#f9e2af" : "#89b4fa"))))
-                .child(allSpacesToggle("ag-all-spaces", 12, allSpaces ? "All spaces: ON (showing every floor) · click for active space" : "All spaces: OFF (active floor only) · click to show all spaces"))
+                .child(allSpacesToggle("ag-all-spaces", 12, allSpaces ? "全部工作区：开（显示所有楼层）· 点击仅看当前工作区" : "全部工作区：关（仅当前楼层）· 点击查看全部工作区"))
                 .child(div()
                   .id("ag-figures")
                   .text_color(t.dim)
                   .hover((s) => s.text_color(t.foreground))
                   .on_click(() => openFigures(focused()?.space ? spaces().find((s) => s.id === focused().space)?.name : null))
-                  .tooltip("Pond figures: how agents look, per space")
+                  .tooltip("角色形象：按工作区自定义智能体外观")
                   .child(svg("mods/company-agents/duck-icon.svg").size(14)))
                 .child(
                   div()
@@ -1402,7 +1403,7 @@ export default class Agents extends View {
                     .text_color(t.dim)
                     .hover((s) => s.text_color(t.foreground))
                     .on_click(() => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 200, height: 140, props: { sortMenu: true } }))
-                    .tooltip(`Sort agents: ${sort.label}`)
+                    .tooltip(`智能体排序：${sort.label}`)
                     .child(svg(`mods/company-agents/${sort.icon}.svg`).size(14)),
                 ))),
         )),
@@ -1414,15 +1415,15 @@ export default class Agents extends View {
         const btn = (id, text, fill, ink, act) => div().id(id).px(10).h(24).flex().items_center().cursor_pointer().bg(fill).text_size(10.5).font_family(mono).font_bold().text_color(ink).on_click(act).child(text);
         return el.child(div().relative().mx(10).mt(8).flex_none().children(frame("#89b4fa", "#11111b"))
           .child(v_flex().px(12).py(10).gap(6)
-            .child(div().font_family(mono).font_bold().text_size(10).text_color("#89b4fa").child("HIRE STAFF · NEW WORKTREE"))
+            .child(div().font_family(mono).font_bold().text_size(10).text_color("#89b4fa").child("招募智能体 · 新建 WORKTREE"))
             .child(box(this.ticketInput))
             .child(box(this.repoInput))
             .child(h_flex().gap(4).flex_wrap().children(["claude", "codex", "opencode", "agy", "hermes"].map((pg) => div().id(`hire-${pg}`).px(8).h(22).flex().items_center().cursor_pointer().border_1()
               .border_color(h.program === pg ? "#89b4fa" : "#45475a").bg(h.program === pg ? "#89b4fa22" : "#181825").text_size(10.5).font_family(mono).text_color(h.program === pg ? "#89b4fa" : "#a6adc8")
               .on_click((_e, cx) => { h.program = pg; cx.notify(); }).child(pg))))
             .when(Boolean(h.error), (e2) => e2.child(div().text_size(10.5).text_color("#ff5370").child(h.error)))
-            .child(h_flex().gap(6).child(btn("hire-go", h.busy ? "Creating..." : "Hire", "#89b4fa", "#11111b", (_e, cx) => this.doHire(cx)))
-              .child(btn("hire-cancel", "Cancel", "#313244", "#cdd6f4", (_e, cx) => this.openHire(cx))))));
+            .child(h_flex().gap(6).child(btn("hire-go", h.busy ? "创建中..." : "招募", "#89b4fa", "#11111b", (_e, cx) => this.doHire(cx)))
+              .child(btn("hire-cancel", "取消", "#313244", "#cdd6f4", (_e, cx) => this.openHire(cx))))));
       })
       .when(!collapsed, (el) => el.child(div().id("staff-search").relative().mx(10).mt(4).mb(8).h(32).flex_none()
         .child(div().absolute().left(2).right(2).bottom(-2).h(2).bg("#11111b"))
@@ -1437,9 +1438,9 @@ export default class Agents extends View {
               .on_click((_e, cx) => { this.searchInput.set_value(""); this.query = ""; cx.notify(); }).child("×"))))))
       .child(collapsed ? v_flex().id("ag-list").flex_1().min_h(0).px(0).overflow_y_scrollbar().mode("always").children(rows) : farm)
       .when(collapsed && settledCount > 0, (el) => el.child(h_flex().h(22).px(6).items_center().child(div().id("settled-undo-rail").px(6).h(17).flex().items_center().border_1().border_color("#a6e3a155").bg("#a6e3a122").text_size(10).text_color("#a6e3a1").cursor_pointer()
-        .tooltip("Bring settled staff back on every floor")
+        .tooltip("召回所有工作区中已收工的智能体")
         .on_click((_e, cx) => { this.settled.clear(); try { localStorage.removeItem("settled"); } catch { /* storage disabled: next render retries */ } cx.notify(); })
-        .child(`✓ ${settledCount} settled`))))
+        .child(`✓ ${settledCount} 已收工`))))
       .when(collapsed, (el) =>
         el.child(
           h_flex()
@@ -1447,7 +1448,7 @@ export default class Agents extends View {
             .px(4)
             .items_center()
             .justify_around()
-            .child(allSpacesToggle("ag-all-spaces-rail", 10, allSpaces ? "All spaces: ON · click for active space" : "All spaces: OFF · click for all spaces"))
+            .child(allSpacesToggle("ag-all-spaces-rail", 10, allSpaces ? "全部工作区：开 · 点击仅看当前工作区" : "全部工作区：关 · 点击查看全部工作区"))
             .child(
               div()
                 .id("collapse")
