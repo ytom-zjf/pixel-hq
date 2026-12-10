@@ -30,8 +30,8 @@ export async function setupOpenCode(self, cx) {
   }
   self.pendingSetupOpenCode = false;
   localStorage.setItem("oc-plugin", "1");
-  if (r.code === 0) { self.notice = "OpenCode plugin added · restart OpenCode to see it here"; cx.notify(); }
-  if (r.code === 5) { self.notice = "OpenCode plugin updated · restart OpenCode to apply"; cx.notify(); }
+  if (r.code === 0) { self.notice = "已添加 OpenCode 插件 · 重启 OpenCode 后即可显示"; cx.notify(); }
+  if (r.code === 5) { self.notice = "已更新 OpenCode 插件 · 重启 OpenCode 后生效"; cx.notify(); }
 }
 
 export async function setupOpenCodeHp(self, cx) {
@@ -60,8 +60,8 @@ export async function setupOpenCodeHp(self, cx) {
     return;
   }
   localStorage.setItem("oc-hp-plugin", "1");
-  if (r.code === 0) { self.notice = "OpenCode HP plugin added"; cx.notify(); }
-  if (r.code === 5) { self.notice = "OpenCode HP plugin updated"; cx.notify(); }
+  if (r.code === 0) { self.notice = "已添加 OpenCode HP 插件"; cx.notify(); }
+  if (r.code === 5) { self.notice = "已更新 OpenCode HP 插件"; cx.notify(); }
 }
 
 export async function setupHermes(self, cx) {
@@ -70,8 +70,8 @@ export async function setupHermes(self, cx) {
   const r = await exec("sh", [`${dir}/hermes-setup.sh`, `${dir}/hermes-status`], { timeout: 300000 }).catch(() => null);
   if (!r || r.code !== 0) return; // no Hermes here: nothing to do
   const [added, updated, , tui] = r.stdout.trim().split(/\s+/).map((n) => parseInt(n, 10) || 0);
-  if (added) { self.notice = `Hermes status plugin added${added > 1 ? ` to ${added} homes` : ""} · restart Hermes to get a desk`; cx.notify(); }
-  else if (updated || tui) { self.notice = "Hermes status plugin updated · restart Hermes, and `hermes gateway restart` for the TUI"; cx.notify(); }
+  if (added) { self.notice = `已添加 Hermes 状态插件${added > 1 ? `（共 ${added} 个配置目录）` : ""} · 重启 Hermes 后显示工位`; cx.notify(); }
+  else if (updated || tui) { self.notice = "已更新 Hermes 状态插件 · 请重启 Hermes，TUI 需执行 `hermes gateway restart`"; cx.notify(); }
 }
 
 export function announceHermes(self, cx) {
