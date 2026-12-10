@@ -1,6 +1,6 @@
 {
   "place": "none",
-  "title": "Floor Switcher",
+  "title": "工作区切换器",
   "overlay": {
     "kind": "dialog",
     "frame": "none",

@@ -139,7 +139,7 @@ export default class MachineAdd extends View {
       try {
         why = r.code === 0 ? null : (JSON.parse(r.stdout || r.stderr).error ?? { message: (r.stderr || r.stdout).trim() });
       } catch {
-        why = { message: (r.stderr || r.stdout || "it didn't answer").trim() };
+        why = { message: (r.stderr || r.stdout || "主机未响应").trim() };
       }
       if (!why) {
         delete this.state[target];
@@ -150,8 +150,8 @@ export default class MachineAdd extends View {
       } else if (["hc_missing", "incompatible", "login_needed", "auth_failed", "host_key"].includes(why.kind) || /password|passphrase|host key|permission denied|login/i.test(why.message ?? "")) {
         const quoted = shellArg(target);
         this.pending.add(target);
-        this.state[target] = `Couldn't add ${target} here: it needs you to answer something (a password, a new host key, or installing herdr-core there). Run \`hc machine add ${quoted}\` in a terminal. \`hc machine --help\` shows the options.`;
-      } else this.state[target] = why.message || "it didn't work";
+        this.state[target] = `无法直接添加 ${target}：需要交互确认（输入密码、确认新主机密钥或在远程安装 herdr-core）。请在终端运行 \`hc machine add ${quoted}\`，可运行 \`hc machine --help\` 查看选项。`;
+      } else this.state[target] = why.message || "添加失败";
       await this.refresh();
       cx.notify();
     });
@@ -172,16 +172,16 @@ export default class MachineAdd extends View {
     const command = `sudo loginctl enable-linger -- ${shellArg(m.logout_linger_user ?? "<user>")}`;
     return v_flex().id(`ma-logout-${m.name}`).relative().mx(10).mb(8).p(16).gap(8)
       .children(box("#f38ba8", "#2a1620", "#11111b"))
-      .child(div().text_size(12.8).font_semibold().text_color(t.foreground).child(`Agents on ${m.name} stop when you disconnect`))
+      .child(div().text_size(12.8).font_semibold().text_color(t.foreground).child(`断开连接后，${m.name} 上的智能体会停止运行`))
       .child(div().text_size(12.5).line_height("18px").text_color(t.muted)
-        .child("The server ends your programs when your last login closes, for example when your laptop sleeps."))
-      .child(div().text_size(12.5).text_color(t.muted).child(`Run this on ${m.name} once:`))
+        .child("当最后一个登录会话关闭（例如电脑休眠）时，服务器会终止你的程序。"))
+      .child(div().text_size(12.5).text_color(t.muted).child(`请在 ${m.name} 上运行一次此命令：`))
       .child(h_flex().gap(8).items_center()
         .child(div().flex_1().min_w(0).text_size(12).text_color(t.foreground).child(command))
         .child(div().id(`ma-logout-copy-${m.name}`).relative().px(12).py(5).children(box("#45475a", "#313244", "#11111b")).text_color(t.foreground)
           .text_size(12).cursor_pointer()
           .on_click((_e, cx) => { cx.write_to_clipboard(command); this.copiedCommand = command; cx.notify(); })
-          .child(this.copiedCommand === command ? "Copied" : "Copy")));
+          .child(this.copiedCommand === command ? "已复制" : "复制")));
   }
 
   macCard(t, target) {
@@ -193,13 +193,13 @@ export default class MachineAdd extends View {
       .p(16)
       .gap(8)
       .children(box("#f38ba8", "#2a1620", "#11111b"))
-      .child(div().text_size(12.8).font_semibold().text_color(t.foreground).child(`${mac.name} is a Mac: allow its folders once`))
+      .child(div().text_size(12.8).font_semibold().text_color(t.foreground).child(`${mac.name} 是 Mac：请授权访问文件夹一次`))
       .child(
         div()
           .text_size(12.5)
           .line_height("18px")
           .text_color(t.muted)
-          .child("macOS asks on the Mac's own screen before an agent reads Desktop, Documents or Downloads, and waits until someone answers. Give herdr-core Full Disk Access there and it never asks again: in the list, press + and pick this file:"),
+          .child("当智能体读取桌面、文稿或下载目录时，macOS 会在该 Mac 屏幕上弹窗请求授权并等待响应。在列表中点击 + 添加以下文件并授予完全磁盘访问权限，即可避免重复提示："),
       )
       .child(div().relative().px(10).py(5).children(box("#45475a", "#11111b", "#0b0c14")).text_size(12).text_color(t.foreground).child(mac.core))
       .child(
@@ -225,9 +225,9 @@ export default class MachineAdd extends View {
                 this.opened[target] = true;
                 cx.notify();
               })
-              .child(`Open the setting on ${mac.name}`),
+              .child(`在 ${mac.name} 上打开设置`),
           )
-          .when(Boolean(this.opened[target]), (el) => el.child(div().text_size(12).text_color(t.dim).child("It's open on the Mac's screen."))),
+          .when(Boolean(this.opened[target]), (el) => el.child(div().text_size(12).text_color(t.dim).child("已在 Mac 屏幕上打开。"))),
       );
   }
 
@@ -248,7 +248,7 @@ export default class MachineAdd extends View {
         .id(`ma-copy-${target}`).relative().px(12).py(5).children(box("#45475a", "#313244", "#11111b")).text_color(t.foreground)
         .text_size(12).cursor_pointer()
         .on_click((_e, cx) => { cx.write_to_clipboard(command); this.copiedCommand = command; cx.notify(); })
-        .child(this.copiedCommand === command ? "Copied" : "Copy"))));
+        .child(this.copiedCommand === command ? "已复制" : "复制"))));
   }
 
   row(t, target, label, sub) {
@@ -256,9 +256,9 @@ export default class MachineAdd extends View {
     const done = this.isAdded(target);
     const machine = this.added.find(m => m.target === target || m.name === target || m.host === target);
     const right = done
-      ? h_flex().gap(5).items_center().text_size(12).text_color(t.ansi2).child(svg(I("circle-check")).size(13)).child("Added")
+      ? h_flex().gap(5).items_center().text_size(12).text_color(t.ansi2).child(svg(I("circle-check")).size(13)).child("已添加")
       : st === "adding"
-        ? h_flex().gap(6).items_center().text_size(12).text_color(t.muted).child(svg(I("spinner")).size(12).text_color(t.working).spin(900)).child("Connecting")
+        ? h_flex().gap(6).items_center().text_size(12).text_color(t.muted).child(svg(I("spinner")).size(12).text_color(t.working).spin(900)).child("连接中")
         : div()
               .relative()
               .id(`ma-add-${target}`)
@@ -271,7 +271,7 @@ export default class MachineAdd extends View {
               .font_medium()
               .cursor_pointer()
               .on_click((_e, cx) => this.add(target, cx))
-              .child("Add");
+              .child("添加");
     const idle = !done && !st;
     return v_flex()
       .flex_none()
@@ -306,16 +306,16 @@ export default class MachineAdd extends View {
       .min_h(0)
       .p(22)
       .text_color(t.foreground)
-      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().child("Add a machine")).child(div().id("ma-esc").relative().px(9).py(4).children(box("#45475a", "#181825", "#11111b")).text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click(() => this.close()).child("Esc")))
+      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().child("添加主机")).child(div().id("ma-esc").relative().px(9).py(4).children(box("#45475a", "#181825", "#11111b")).text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click(() => this.close()).child("Esc")))
       .child(
         div()
           .pt(6)
           .text_size(12.8)
           .line_height("19px")
           .text_color(t.muted)
-          .child("A VPS, a Mac mini, a box at home: Herdr reaches it over ssh, and agents there keep running while your laptop sleeps."),
+          .child("无论是 VPS、Mac mini 还是家里的主机：Herdr 通过 SSH 连接，即使电脑休眠，远程智能体也能持续运行。"),
       )
-      .child(div().pt(16).pb(6).text_size(11.5).font_medium().text_color(t.dim).child(hosts.length ? "From your ssh config" : "Your ssh config lists no hosts"))
+      .child(div().pt(16).pb(6).text_size(11.5).font_medium().text_color(t.dim).child(hosts.length ? "来自你的 SSH 配置" : "SSH 配置中暂无主机"))
       .child(
         v_flex()
           .id("ma-hosts")
@@ -325,13 +325,13 @@ export default class MachineAdd extends View {
           .overflow_y_scroll()
           .children(
             this.hosts === null
-              ? [div().px(10).py(8).text_size(12.5).text_color(t.dim).child("Reading ~/.ssh/config…")]
-              : hosts.filter(h => !this.isAdded(h.alias)).map((h) => this.row(t, h.alias, h.alias, [h.user, h.hostname].filter(Boolean).join("@") || (h.aliases.length ? `also ${h.aliases.join(", ")}` : ""))),
+              ? [div().px(10).py(8).text_size(12.5).text_color(t.dim).child("正在读取 ~/.ssh/config…")]
+              : hosts.filter(h => !this.isAdded(h.alias)).map((h) => this.row(t, h.alias, h.alias, [h.user, h.hostname].filter(Boolean).join("@") || (h.aliases.length ? `别名：${h.aliases.join(", ")}` : ""))),
           ),
       )
       .when(this.added.length > 0, el => el.child(v_flex().id("ma-added").max_h(280).min_h(0).overflow_y_scroll()
         .children(this.added.map(m => this.row(t, m.target, m.name, m.target)))))
-      .child(div().pt(14).pb(6).text_size(11.5).font_medium().text_color(t.dim).child("Or type how ssh reaches it"))
+      .child(div().pt(14).pb(6).text_size(11.5).font_medium().text_color(t.dim).child("或手动输入 SSH 连接地址"))
       .child(
         h_flex()
           .gap(8)
@@ -354,7 +354,7 @@ export default class MachineAdd extends View {
               .when(!this.typed.trim(), (el) => el.opacity(0.4))
               .cursor_pointer()
               .on_click((_e, cx) => this.add(this.typed, cx))
-              .child("Add"),
+              .child("添加"),
           ),
       )
       .when(Boolean(this.typed.trim() && this.state[this.typed.trim()]), (el) => el.child(div().pt(6).child(this.message(t, this.typed.trim())))));

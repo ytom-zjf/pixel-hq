@@ -23,7 +23,7 @@ export default class CompanySwitcher extends View {
     this.selected = 0;
     this.cycling = false;
 
-    this.input = InputState.new({ placeholder: "Search floor or type 1–9 to jump…" });
+    this.input = InputState.new({ placeholder: "搜索工作区，或按 1–9 快速跳转…" });
     this.input.on("change", (_e, cx) => {
       this.filter = this.input.value().toLowerCase().trim();
       this.selected = 0;
@@ -192,7 +192,7 @@ export default class CompanySwitcher extends View {
                       .text_size(12)
                       .font_bold()
                       .text_color("#cdd6f4")
-                      .child("FLOOR SWITCHER // DIRECTORY"),
+                      .child("工作区切换 // 目录"),
                   )
                   .child(
                     div()
@@ -313,7 +313,7 @@ export default class CompanySwitcher extends View {
                                     .text_size(12)
                                     .font_bold()
                                     .text_color(isSel ? "#89b4fa" : "#cdd6f4")
-                                    .child(s.name ?? "unnamed"),
+                                    .child(s.name ?? "未命名"),
                                 )
                                 .when(on, (ch) =>
                                   ch.child(
@@ -327,7 +327,7 @@ export default class CompanySwitcher extends View {
                                       .border_1()
                                       .border_color("#89b4fa55")
                                       .text_color("#89b4fa")
-                                      .child("CURRENT FLOOR"),
+                                      .child("当前工作区"),
                                   ),
                                 ),
                             )
@@ -355,7 +355,7 @@ export default class CompanySwitcher extends View {
                                   .font_family(MONO)
                                   .text_size(9.5)
                                   .text_color("#a6adc8")
-                                  .child(`${crew.length} ABOARD`),
+                                  .child(`${crew.length} 智能体`),
                               ),
                           ),
                         )
@@ -387,8 +387,8 @@ export default class CompanySwitcher extends View {
               .font_family(MONO)
               .text_size(9)
               .text_color("#6c7086")
-              .child("CTRL+` TO CYCLE · 1–9 TO JUMP · ENTER SELECT")
-              .child("ESC CLOSE"),
+              .child("Ctrl+` 循环切换 · 1–9 跳转 · Enter 确认")
+              .child("Esc 关闭"),
           ),
       );
   }
