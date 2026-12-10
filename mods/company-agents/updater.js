@@ -172,7 +172,7 @@ function retryDelay(ms) {
 
 async function fetchWithRetry(url, init, active, read) {
   for (let attempt = 0; ; attempt++) {
-    if (active && !active()) throw new Error("The update expired. Try again.");
+    if (active && !active()) throw new Error("更新已超时失效，请重试。");
     try {
       const res = await fetch(url, init);
       return read ? await read(res) : res;
@@ -206,7 +206,7 @@ async function publishedReleases(active) {
   const releases = [];
   for (let page = 1; ; page++) {
     const batch = await github(`releases?per_page=100&page=${page}`, active);
-    if (!Array.isArray(batch)) throw new Error("Could not read Pixel HQ releases from GitHub.");
+    if (!Array.isArray(batch)) throw new Error("无法从 GitHub 获取 Pixel HQ 发布列表。");
     releases.push(...batch.map(parseRelease).filter(Boolean));
     if (batch.length < 100) return releases.sort((a, b) => compareVersions(b.version, a.version));
   }
@@ -282,8 +282,8 @@ async function runPixelHqUpdateCheck(notifyUser, forceNotify) {
     const releases = await publishedReleases();
     if (shared("pixel-hq.updating")?.expiresAt > Date.now()) {
       if (forceNotify) notify({
-        title: "Update already in progress",
-        body: "Pixel HQ is already updating.",
+        title: "更新正在进行中",
+        body: "Pixel HQ 正在更新，请稍候。",
         level: "info",
         timeout: 8000,
       });
@@ -294,8 +294,8 @@ async function runPixelHqUpdateCheck(notifyUser, forceNotify) {
     if (!latest || compareVersions(latest.version, LAST_LEGACY_VERSION) <= 0 || compareVersions(latest.version, mine.version) <= 0) {
       setShared("pixel-hq.new-version", null);
       if (forceNotify) notify({
-        title: "Pixel HQ is up to date",
-        body: `You're on the latest version (v${mine.version}).`,
+        title: "Pixel HQ 已是最新版本",
+        body: `当前已是最新版本（v${mine.version}）。`,
         level: "info",
         timeout: 8000,
       });
@@ -319,16 +319,16 @@ async function runPixelHqUpdateCheck(notifyUser, forceNotify) {
     if (announce && (forceNotify || mine.migrationTag || dismissed !== upd.version)) {
       if (upd.isUrgent) {
         notify({
-          title: `⚠️ Urgent Pixel HQ update: ${versionLabel}`,
-          body: `Critical update ${versionLabel} is out · Click to update now`,
+          title: `⚠️ Pixel HQ 重要更新：${versionLabel}`,
+          body: `关键更新 ${versionLabel} 已发布 · 点击立即更新`,
           level: "warning",
           timeout: 30000,
           action: { name: "company-agents.update" },
         });
       } else {
         notify({
-          title: "Pixel HQ update available",
-          body: `Version ${versionLabel} is out · Click to update`,
+          title: "发现 Pixel HQ 新版本",
+          body: `新版本 ${versionLabel} 已发布 · 点击更新`,
           level: "info",
           timeout: 10000,
           action: { name: "company-agents.update" },
@@ -338,7 +338,7 @@ async function runPixelHqUpdateCheck(notifyUser, forceNotify) {
     return upd;
   } catch (err) {
     if (forceNotify) notify({
-      title: "Update check failed",
+      title: "检查更新失败",
       body: String(err?.message ?? err),
       level: "error",
       timeout: 8000,
@@ -360,7 +360,7 @@ async function prepareUpdate(ref, active) {
   const contents = new Map();
 
   for (let index = 0; index < paths.length; index += 8) {
-    if (!active()) throw new Error("The update expired. Try again.");
+    if (!active()) throw new Error("更新已超时失效，请重试。");
     const batch = paths.slice(index, index + 8);
     const results = await Promise.all(batch.map(async (path) => {
       const file = await fetchReleaseFile(ref, path, active, async (res) => {
@@ -369,7 +369,7 @@ async function prepareUpdate(ref, active) {
         return { content: await res.text() };
       });
       if (!file) return null;
-      if (file.status) throw new Error(`HTTP ${file.status} while fetching ${path}`);
+      if (file.status) throw new Error(`拉取 ${path} 失败（HTTP ${file.status}）`);
       const content = file.content;
       downloaded.add(path);
       if (/\.(?:js|ts|tsx|json)$/.test(path)) contents.set(path, content);
@@ -380,7 +380,7 @@ async function prepareUpdate(ref, active) {
     changed.push(...results.filter(Boolean));
   }
   if (downloaded.has(MUSICBOX_ENTRY) && !downloaded.has(MUSICBOX_PLAYER)) {
-    throw new Error("The Pixel HQ release is missing MusicBox’s player.py.");
+    throw new Error("Pixel HQ 发布包缺少 MusicBox 的 player.py。");
   }
   const required = new Set();
   const resolveRelative = (from, ref) => {
@@ -411,7 +411,7 @@ async function prepareUpdate(ref, active) {
     .filter((path) => !downloaded.has(path) && !path.endsWith(".png") && !path.endsWith("README.md") && path !== LEGACY_VERSION_FILE)
     .sort();
   if (missing.length) {
-    throw new Error(`The Pixel HQ release is incomplete, so the update stopped before writing any file. Missing: ${missing.join(", ")}`);
+    throw new Error(`Pixel HQ 发布包不完整，已中止更新且未写入任何文件。缺少：${missing.join(", ")}`);
   }
 
   const order = ({ path }) => {
@@ -432,8 +432,8 @@ function completeUpdate(release, previousVersion, changed) {
   setShared("pixel-hq.dismissed-version", version);
   setShared("pixel-hq.updating", null);
   notify({
-    title: "Pixel HQ updated!",
-    body: changed ? `Successfully updated to v${version}!` : `Pixel HQ is now registered as v${version}.`,
+    title: "Pixel HQ 更新完成！",
+    body: changed ? `已成功更新至 v${version}！` : `Pixel HQ 已记录为 v${version}。`,
     level: "success",
     timeout: 8000,
     action: { name: "company-agents.changelog" },
@@ -466,14 +466,14 @@ export async function executePixelHqUpdate(cx, interrupted) {
   try {
     setShared("pixel-hq.updating", interrupted ? { ...interrupted, ...update } : update);
     if (!interrupted) notify({
-      title: "Updating Pixel HQ...",
-      body: "Downloading release files from GitHub...",
+      title: "正在更新 Pixel HQ...",
+      body: "正在从 GitHub 下载发布文件...",
       level: "info",
       timeout: 5000,
     });
 
     const deadline = new Promise((_, reject) => {
-      timer = cx?.timer.after(Math.max(0, update.expiresAt - Date.now()), () => reject(new Error("The update timed out. Try again.")));
+      timer = cx?.timer.after(Math.max(0, update.expiresAt - Date.now()), () => reject(new Error("更新超时，请重试。")));
     });
     const active = () => shared("pixel-hq.updating")?.id === update.id && Date.now() < update.expiresAt;
     const installed = await Promise.race([readInstalledRelease(), deadline]);
@@ -481,7 +481,7 @@ export async function executePixelHqUpdate(cx, interrupted) {
     const releases = interrupted?.release ? null : await Promise.race([publishedReleases(active), deadline]);
     const advertised = shared("pixel-hq.new-version")?.tag;
     const target = interrupted?.release ?? (advertised ? releases.find(({ tag }) => tag === advertised) : releases[0]);
-    if (!target || compareVersions(target.version, LAST_LEGACY_VERSION) <= 0) throw new Error("No published Pixel HQ release is available.");
+    if (!target || compareVersions(target.version, LAST_LEGACY_VERSION) <= 0) throw new Error("暂无可用的 Pixel HQ 正式版本。");
     if (compareVersions(target.version, installed.version) <= 0) {
       setShared("pixel-hq.new-version", null);
       return;
@@ -491,7 +491,7 @@ export async function executePixelHqUpdate(cx, interrupted) {
       releases: notesForUpgrade(releases, previousVersion, target.version),
     };
     const ref = interrupted?.ref ?? (await Promise.race([github(`commits/refs/tags/${release.tag}`, active), deadline]))?.sha;
-    if (!/^[0-9a-f]{40}$/.test(ref)) throw new Error(`Could not resolve release tag ${release.tag}.`);
+    if (!/^[0-9a-f]{40}$/.test(ref)) throw new Error(`无法解析发布标签 ${release.tag}。`);
     const changed = await Promise.race([prepareUpdate(ref, active), deadline]);
     const installing = { ...update, ref, release, previousVersion, installing: true };
     if (changed.length && active()) setShared("pixel-hq.updating", installing);
@@ -503,7 +503,7 @@ export async function executePixelHqUpdate(cx, interrupted) {
   } catch (err) {
     if (shared("pixel-hq.updating")?.id === update.id) {
       notify({
-        title: "Update failed",
+        title: "更新失败",
         body: String(err?.message ?? err),
         level: "error",
         timeout: 8000,
