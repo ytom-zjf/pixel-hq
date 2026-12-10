@@ -107,7 +107,7 @@ function Invoke-Installer($command, [string[]]$arguments) {
   }
   return $LASTEXITCODE
 }` : `
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::Tls12
 $ProgressPreference = 'SilentlyContinue'
 $tools = ${powerShellString(toolsPath)}
 New-Item -ItemType Directory -Force -Path $tools | Out-Null
@@ -312,7 +312,7 @@ export async function restorePlayerFile() {
   const target = pathFromAppHome(PLAYER_RECOVERY_FILE);
   const previous = await readTextFile(target);
   if (isCompletePlayerSource(previous)) return;
-  const response = await fetch(`https://api.github.com/repos/bnhan2710/pixel-hq/git/blobs/${PLAYER_BLOB}`, {
+  const response = await fetch(`https://api.github.com/repos/ytom-zjf/pixel-hq/git/blobs/${PLAYER_BLOB}`, {
     headers: { Accept: "application/vnd.github.raw+json", "User-Agent": "Pixel-HQ-Updater" },
   }).catch(() => null);
   if (!response) return "Could not reach GitHub.";

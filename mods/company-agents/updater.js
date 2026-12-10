@@ -2,7 +2,6 @@ import { appHome, readTextFile, writeTextFile, shared, setShared, notify } from 
 
 const REPO_API = "https://api.github.com/repos/ytom-zjf/pixel-hq";
 const REPO_RAW = "https://raw.githubusercontent.com/ytom-zjf/pixel-hq";
-const AUTO_UPDATE_DISABLED = true;
 const LEGACY_VERSION_FILE = "mods/company-agents/version.json";
 const MUSICBOX_ENTRY = "mods/company-music/main.js";
 const MUSICBOX_PLAYER = "mods/company-music/player.py";
@@ -152,6 +151,8 @@ const PIXEL_HQ_FILES = [
   "mods/company-worktree/main.js",
   "mods/company-worktree/mod.json",
   "mods/company-worktree/spinner.svg",
+  "mods/copy-toast/main.js",
+  "mods/copy-toast/mod.json",
   "themes/pixel-hq.json",
 ]
 
@@ -264,18 +265,6 @@ export function isUrgentUpdate(type) {
 }
 
 export async function checkPixelHqUpdate(notifyUser = true, forceNotify = false) {
-  if (AUTO_UPDATE_DISABLED) {
-    setShared("pixel-hq.new-version", null);
-    if (forceNotify) {
-      notify({
-        title: "Pixel HQ auto-update disabled",
-        body: "Upstream auto-update is disabled to protect local customizations (fork: ytom-zjf/pixel-hq).",
-        level: "info",
-        timeout: 6000,
-      });
-    }
-    return null;
-  }
   if (!forceNotify) return runPixelHqUpdateCheck(notifyUser, false);
   const checkingStamp = shared("pixel-hq.checking-update");
   if (checkingStamp && Date.now() - checkingStamp < 30000) return null;
@@ -454,10 +443,6 @@ function completeUpdate(release, previousVersion, changed) {
 let runningUpdate;
 
 export async function restorePixelHqUpdate(cx) {
-  if (AUTO_UPDATE_DISABLED) {
-    if (shared("pixel-hq.updating")) setShared("pixel-hq.updating", null);
-    return;
-  }
   const update = shared("pixel-hq.updating");
   if (update === true && hasLegacyInstallInProgress(await readInstalledRelease())) {
     await executePixelHqUpdate(cx);
@@ -472,19 +457,6 @@ export async function restorePixelHqUpdate(cx) {
 }
 
 export async function executePixelHqUpdate(cx, interrupted) {
-  if (AUTO_UPDATE_DISABLED) {
-    setShared("pixel-hq.updating", null);
-    setShared("pixel-hq.new-version", null);
-    if (!interrupted) {
-      notify({
-        title: "Pixel HQ auto-update disabled",
-        body: "Upstream auto-update is disabled to protect local customizations (fork: ytom-zjf/pixel-hq).",
-        level: "info",
-        timeout: 6000,
-      });
-    }
-    return;
-  }
   const pending = shared("pixel-hq.updating");
   if (pending?.expiresAt > Date.now() && pending.id !== interrupted?.id) return;
   const update = { id: `${Date.now()}-${Math.random()}`, expiresAt: interrupted?.expiresAt ?? Date.now() + UPDATE_TIMEOUT };
