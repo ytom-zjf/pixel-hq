@@ -21,44 +21,44 @@ import { duckMood, duckWidth, DUCK_CENTER, BLOCKED_SCOWL, IDLE_SNOOZE, IDLE_URGE
 import { PLAYS, svgAnimates } from "./animate.js";
 
 export const SLOTS = [
-  { id: "working", label: "Working", hint: "Busy on your task" },
-  { id: "blocked", label: "Needs you", hint: "Waiting for your answer" },
-  { id: "waiting", label: "Still waiting", hint: "Needs you for over a minute" },
-  { id: "done", label: "Done", hint: "Finished while you looked away" },
-  { id: "idle", label: "Idle", hint: "Nothing going on" },
-  { id: "snooze", label: "Snoozing", hint: "Idle for over 2 minutes" },
-  { id: "urge", label: "Urge", hint: "Idle for over 5 minutes" },
+  { id: "working", label: "工作中", hint: "正在处理你的任务" },
+  { id: "blocked", label: "需要你", hint: "正在等待你的回复" },
+  { id: "waiting", label: "久等了", hint: "等待你已超过 1 分钟" },
+  { id: "done", label: "已完成", hint: "离开期间已完成任务" },
+  { id: "idle", label: "空闲", hint: "当前无任务" },
+  { id: "snooze", label: "打盹中", hint: "空闲超过 2 分钟" },
+  { id: "urge", label: "待唤醒", hint: "空闲超过 5 分钟" },
 ];
 
 export const MOTIONS = [
-  { id: "none", label: "Still" },
-  { id: "bob", label: "Bob" },
-  { id: "hop", label: "Hop" },
-  { id: "wiggle", label: "Wiggle" },
-  { id: "shake", label: "Shake" },
-  { id: "pulse", label: "Pulse" },
+  { id: "none", label: "静止" },
+  { id: "bob", label: "上下浮动" },
+  { id: "hop", label: "跳跃" },
+  { id: "wiggle", label: "左右摇摆" },
+  { id: "shake", label: "抖动" },
+  { id: "pulse", label: "呼吸闪烁" },
 ];
 // Pictures that move by themselves: keep that and add nothing.
-export const OWN_MOTION = { id: "own", label: "Own animation" };
+export const OWN_MOTION = { id: "own", label: "原图动画" };
 
 // Shipped sets. New ducks go here (and their art in duck.js or figures/).
 export const SHIPPED = {
   classic: {
-    name: "Classic duck",
+    name: "经典小黄鸭",
     slots: {
       working: { duck: "stab" }, blocked: { duck: "angry" }, waiting: { duck: "scowl" },
       done: { duck: "happy" }, idle: { duck: "content" }, snooze: { duck: "snooze" }, urge: { duck: "urge" },
     },
   },
   "classic-still": {
-    name: "Classic duck (still)",
+    name: "经典小黄鸭（静止）",
     slots: {
       working: { duck: "stab", still: true }, blocked: { duck: "angry", still: true }, waiting: { duck: "scowl", still: true },
       done: { duck: "happy", still: true }, idle: { duck: "content", still: true }, snooze: { duck: "snooze", still: true }, urge: { duck: "urge", still: true },
     },
   },
   emoji: {
-    name: "Emoji pond",
+    name: "Emoji 池塘",
     slots: {
       working: { text: ["🦆", "🐥"], ms: 450, motion: "bob" },
       blocked: { text: ["🙋"], motion: "hop" },

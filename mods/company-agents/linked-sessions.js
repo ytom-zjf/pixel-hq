@@ -2,8 +2,8 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { agents, appHome, checking, exec, focused, hc, home, knownAgents, notify, panes, readTextFile, run, spaces, terminals, window, writeTextFile } from "herdr";
 
-const TITLE = "All sessions";
-const PROVIDERS = { all: "All", claude: "Claude", codex: "Codex", gemini: "Gemini" };
+const TITLE = "全部会话";
+const PROVIDERS = { all: "全部", claude: "Claude", codex: "Codex", gemini: "Gemini" };
 const ROW = 26;
 const MAX_ROWS = 6;
 const GEMINI_HOOK = "pixel-hq-session-start";
@@ -93,7 +93,7 @@ async function findLiveGemini(row, request) {
   }
   const args = { cliId: row.cliId, folder: row.folder, focused: request.focused, live };
   const result = await exec("python3", ["-B", scannerPath(), "--gemini-live", JSON.stringify(args)], { timeout: 2500 });
-  if (result.code !== 0) throw new Error("Could not check open Gemini sessions");
+  if (result.code !== 0) throw new Error("无法检查运行中的 Gemini 会话");
   return JSON.parse(result.stdout);
 }
 
@@ -133,7 +133,7 @@ export class SessionHistory {
     this.lastScan = 0;
     if (search) this.search = search;
     else {
-      this.search = InputState.new({ placeholder: "Find a session" });
+      this.search = InputState.new({ placeholder: "搜索会话" });
       this.search.on("change", (_event, cx) => cx.notify());
     }
   }
@@ -153,7 +153,7 @@ export class SessionHistory {
         const live = (await Promise.all(request.candidates.map(liveDetails))).filter(Boolean);
         const args = { folders: request.folders, focused: request.focused, live };
         const result = await exec("python3", ["-B", scannerPath(), JSON.stringify(args)], { timeout: 7500 });
-        if (result.code !== 0) throw new Error("Could not load saved sessions");
+        if (result.code !== 0) throw new Error("无法加载已保存的会话");
         const rows = JSON.parse(result.stdout);
         if (currentKey() !== key) return;
 
@@ -194,7 +194,7 @@ export class SessionHistory {
       let argv = [row.provider, "--resume", row.cliId];
       if (row.provider === "codex") {
         const launcher = (await knownAgents()).find((agent) => agent.key === "codex")?.run;
-        if (!launcher?.length) throw new Error("Herdr's Codex launcher is unavailable");
+        if (!launcher?.length) throw new Error("Herdr 的 Codex 启动器不可用");
         argv = [...launcher, "resume", row.cliId];
       } else if (row.provider === "gemini") {
         const live = await findLiveGemini(row, request);
@@ -204,7 +204,7 @@ export class SessionHistory {
           return;
         }
         if (live.uncertain) {
-          notify({ title: TITLE, body: "A Gemini terminal in this project has no session ID. Restart it after enabling the Pixel HQ SessionStart hook." });
+          notify({ title: TITLE, body: "此项目中的 Gemini 终端缺少会话 ID。启用 Pixel HQ SessionStart 钩子后请重启终端。" });
           return;
         }
         if (row.geminiSandbox === "sandbox-exec") argv = ["env", "GEMINI_SANDBOX=sandbox-exec", ...argv];
@@ -213,7 +213,7 @@ export class SessionHistory {
       run("tab.new", { space: request.space, name: row.title, folder: row.folder, argv });
       launched = true;
     } catch {
-      notify({ title: TITLE, body: "Could not open this session.", level: "error" });
+      notify({ title: TITLE, body: "无法打开此会话。", level: "error" });
     } finally {
       if (!launched && this.opening.get(row.id) === started) {
         this.opening.delete(row.id);
@@ -233,7 +233,7 @@ export class SessionHistory {
       line.child(div().id("session-fold-" + row.id).w(16).h(20).flex().items_center().justify_center()
         .flex_none().text_color(t.muted)
         .when(!searching, (el) => el.cursor_pointer()
-          .tooltip(folded ? "Show child sessions" : "Hide child sessions")
+          .tooltip(folded ? "展开子会话" : "收起子会话")
           .on_click((_event, cx) => {
             if (folded) this.folded.delete(row.id);
             else this.folded.add(row.id);
@@ -245,9 +245,9 @@ export class SessionHistory {
         .when(depth > 0, (el) => el.child(div().w(8).h(9).mb(5).border_l(1).border_b(1).border_color(t.border))));
     }
 
-    const label = opening ? "Opening " + row.title : row.title;
+    const label = opening ? "正在打开 " + row.title : row.title;
     const tip = [row.title, row.folder];
-    if (!available) tip.push("Saved transcript or worktree unavailable");
+    if (!available) tip.push("会话记录或 worktree 不可用");
     line.child(h_flex().id("session-open-" + row.id).flex_1().min_w(0).h_full().gap(5).items_center()
       .tooltip(tip.join(" · "))
       .when(available && !opening, (el) => el.hover((s) => s.bg(t.hover)).cursor_pointer()
@@ -285,7 +285,7 @@ export class SessionHistory {
     const filtered = this.provider === "all" ? data : data.filter((row) => row.provider === this.provider);
     const visible = query ? matchingTree(filtered, query) : filtered;
     const rows = visible.flatMap((row) => this.rows(row, 0, t, Boolean(query)));
-    const empty = query ? "No matching sessions" : "No " + PROVIDERS[this.provider] + " sessions in this project";
+    const empty = query ? "未找到匹配的会话" : (this.provider === "all" ? "当前项目暂无会话" : "当前项目暂无 " + PROVIDERS[this.provider] + " 会话");
 
     return v_flex().id("saved-session-panel").mx(10).mt(6).border_1().border_color(t.border).flex_none()
       .child(div().h(24).px(6).flex().items_center().font_family("JetBrains Mono")

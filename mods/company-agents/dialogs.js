@@ -27,7 +27,7 @@ export function sortMenu(self, t) {
             .border_color("#313244")
             .justify_between()
             .items_center()
-            .child(div().font_bold().text_size(10).text_color(t.dim).child("SORT AGENTS"))
+            .child(div().font_bold().text_size(10).text_color(t.dim).child("智能体排序"))
             .child(
               h_flex()
                 .relative()
@@ -62,7 +62,7 @@ export function sortMenu(self, t) {
                     closeOverlay(props().overlay);
                   })
                   .child(svg(`mods/company-agents/${s.icon}.svg`).size(13).flex_none().text_color(t.muted))
-                  .child(div().flex_1().child(s.label.toUpperCase()))
+                  .child(div().flex_1().child(s.label))
                   .when(s.id === on, (el) => el.child(div().size(6).bg(t.accent)))
               )
             )
@@ -120,7 +120,7 @@ export function needsYou(self, t) {
             .justify_between()
             .child(
               h_flex().gap(6).items_center()
-                .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("NEEDS YOU"))
+                .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("需要你"))
                 .when(waiting.length > 0, (el) => el.child(div().text_size(9.5).text_color(t.dim).child(`(${waiting.length})`)))
             )
             .child(
@@ -143,11 +143,11 @@ export function needsYou(self, t) {
             .min_h(0)
             .overflow_y_scrollbar()
             .gap(4)
-            .when(waiting.length === 0, (el) => el.child(div().px(10).py(18).text_size(11.5).text_color(t.dim).child("All hands on deck. Nobody needs you right now.")))
+            .when(waiting.length === 0, (el) => el.child(div().px(10).py(18).text_size(11.5).text_color(t.dim).child("全员运转正常，当前无人需要你处理。")))
             .children(waiting.map((a) => {
               const at = stamp(a);
               const name = nameOf(a);
-              const sub = [a.space_name, a.program?.name, at ? `waiting ${duration(now - at)}` : null].filter(Boolean).join(" · ");
+              const sub = [a.space_name, a.program?.name, at ? `已等待 ${duration(now - at)}` : null].filter(Boolean).join(" · ");
               return h_flex()
                 .id(`ny-${a.address}`)
                 .relative()
@@ -178,7 +178,6 @@ export function workloadView(self, t) {
   const rows = agents().map((a) => ({ a, x: act.get(a.address) })).filter(({ x }) => x && load(x) > 0).sort((p, q) => load(q.x) - load(p.x));
   const total = rows.reduce((n, { x }) => n + load(x), 0);
   const mono = "JetBrains Mono";
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const h = Math.min(440, Math.max(150, 52 + rows.length * 56));
   return div()
     .relative()
@@ -203,8 +202,8 @@ export function workloadView(self, t) {
             .justify_between()
             .child(
               h_flex().gap(6).items_center()
-                .child(div().font_family(mono).font_bold().text_size(11).text_color("#a6e3a1").child("SERVER RACK"))
-                .when(rows.length > 0, (el) => el.child(div().text_size(9.5).text_color(t.dim).child(`(${total} running)`)))
+                .child(div().font_family(mono).font_bold().text_size(11).text_color("#a6e3a1").child("服务器机柜"))
+                .when(rows.length > 0, (el) => el.child(div().text_size(9.5).text_color(t.dim).child(`(${total} 运行中)`)))
             )
             .child(
               h_flex()
@@ -226,9 +225,9 @@ export function workloadView(self, t) {
             .min_h(0)
             .overflow_y_scrollbar()
             .gap(4)
-            .when(rows.length === 0, (el) => el.child(div().px(10).py(18).text_size(11.5).text_color(t.dim).child("Quiet: no sub-agents or shell jobs running.")))
+            .when(rows.length === 0, (el) => el.child(div().px(10).py(18).text_size(11.5).text_color(t.dim).child("一切安静：当前无子智能体或后台任务运行。")))
             .children(rows.map(({ a, x }) => {
-              const parts = [x.interns.length ? plural(x.interns.length, "sub-agent") : null, x.jobs ? `${plural(x.jobs, "shell job")}${x.long ? ` (${x.long} over a minute)` : ""}` : null].filter(Boolean).join(" · ");
+              const parts = [x.interns.length ? `${x.interns.length} 个子智能体` : null, x.jobs ? `${x.jobs} 个后台任务${x.long ? `（${x.long} 个超 1 分钟）` : ""}` : null].filter(Boolean).join(" · ");
               return h_flex().id(`wl-${a.address}`).relative().h(52).px(6).gap(8).items_center().cursor_pointer()
                 .children(box("#313244", "#1e1e2e", "#11111b"))
                 .hover((st) => st.bg("#313244"))
@@ -249,8 +248,8 @@ export function todayView(self, t) {
   const top = Object.entries(d.bySpace ?? {}).sort((p, q) => q[1] - p[1])[0];
   const list = agents();
   const mono = "JetBrains Mono";
-  const hm = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
-  const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
+  const hm = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}时${m % 60}分`; };
+  const day = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][new Date().getDay()];
   const line = (label, value) => h_flex().justify_between().px(10).py(4)
     .child(div().text_size(11.5).text_color(t.muted).child(label))
     .child(div().text_size(12).font_family(mono).font_bold().text_color(t.foreground).child(value));
@@ -275,8 +274,8 @@ export function todayView(self, t) {
             .justify_between()
             .child(
               h_flex().gap(6).items_center()
-                .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("TODAY STATS"))
-                .child(div().text_size(9.5).text_color(t.dim).child(`${day} ${d.day}`))
+                .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("今日统计"))
+                .child(div().text_size(9.5).text_color(t.dim).child(`${d.day} ${day}`))
             )
             .child(
               h_flex()
@@ -294,11 +293,11 @@ export function todayView(self, t) {
         )
         .child(
           v_flex().gap(2).pt(2)
-            .child(line("Tasks shipped", String(d.shipped)))
-            .child(line("Time agents worked", hm(d.workMs)))
-            .child(line("Busiest floor", top ? `${top[0]} · ${hm(top[1])}` : "none yet"))
-            .child(line("Working now", String(list.filter((a) => a.status === "working").length)))
-            .child(line("Waiting on you", String(list.filter((a) => a.status === "blocked").length)))
+            .child(line("已完成任务", String(d.shipped)))
+            .child(line("智能体工作时长", hm(d.workMs)))
+            .child(line("最忙工作区", top ? `${top[0]} · ${hm(top[1])}` : "暂无"))
+            .child(line("当前工作中", String(list.filter((a) => a.status === "working").length)))
+            .child(line("当前需要你", String(list.filter((a) => a.status === "blocked").length)))
         )
     );
 }
@@ -312,17 +311,17 @@ export function changelog(self, t) {
       .child(h_flex().flex_none().items_center().justify_between().gap(16).px(16).py(12)
         .border_b(1).border_color(t.raised).font_family("JetBrains Mono")
         .child(v_flex().gap(6)
-          .child(div().font_bold().text_size(15).text_color(t.foreground).child("PIXEL HQ CHANGELOG"))
-          .child(div().font_bold().text_size(12).text_color(t.accent).child(log?.label ?? "Loading release notes…")))
+          .child(div().font_bold().text_size(15).text_color(t.foreground).child("PIXEL HQ 更新日志"))
+          .child(div().font_bold().text_size(12).text_color(t.accent).child(log?.label ?? "正在加载更新日志…")))
         .child(div().id("changelog-close").relative().cursor_pointer().px(12).py(7).children(box("#45475a", "#181825", "#11111b")).text_size(11).text_color(t.muted)
-          .hover(s => s.text_color(t.foreground)).on_click(() => closeOverlay(props()?.overlay)).child("CLOSE")))
+          .hover(s => s.text_color(t.foreground)).on_click(() => closeOverlay(props()?.overlay)).child("关闭")))
       .child(v_flex().id("changelog-entries").flex_1().min_h(0).overflow_y_scrollbar().p(16)
         .child(v_flex().w_full().gap(12)
           .when(Boolean(log && !entries.length), el =>
-            el.child(div().text_size(12).text_color(t.muted).child("No release notes published for this update.")))
+            el.child(div().text_size(12).text_color(t.muted).child("此版本暂未发布更新说明。")))
           .children(entries.map(({ version, notes }) =>
             v_flex().relative().flex_none().gap(8).p(14).children(box("#45475a", "#151622", "#11111b"))
               .when(entries.length > 1, el => el.child(div().font_bold().text_size(12).text_color(t.accent).child(`v${version}`)))
-              .child(TextView.markdown(`release-notes-${version}`, notes || "No release notes published.").raw_html(false).scrollable(false))
+              .child(TextView.markdown(`release-notes-${version}`, notes || "暂无更新说明。").raw_html(false).scrollable(false))
           )))));
 }

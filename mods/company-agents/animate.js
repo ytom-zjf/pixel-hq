@@ -93,9 +93,9 @@ document.querySelectorAll(".f").forEach((f, i) => {
 export async function svgToWebp(path, ownDir) {
   const home = appHome();
   const text = await readTextFile(`${home}/${path}`);
-  if (!text) throw new Error("Couldn't read the SVG.");
+  if (!text) throw new Error("无法读取该 SVG 文件。");
   const [chrome, magick] = [await which(browsers()), await which(["magick"])];
-  if (!chrome || !magick) throw new Error(`Needs ${[!chrome && "Google Chrome", !magick && "ImageMagick"].filter(Boolean).join(" and ")} to convert.`);
+  if (!chrome || !magick) throw new Error(`需要安装 ${[!chrome && "Google Chrome", !magick && "ImageMagick"].filter(Boolean).join(" 和 ")} 才能转换。`);
 
   const ms = duration(text);
   const w = Math.max(8, Math.round(HEIGHT * aspect(text)));
@@ -112,7 +112,7 @@ export async function svgToWebp(path, ownDir) {
         "--headless=new", `--user-data-dir=${tmp}/profile`, "--no-first-run", "--disable-gpu", "--hide-scrollbars",
         "--force-device-scale-factor=1", `--window-size=${w * COLS},${HEIGHT * rows}`, `--screenshot=${tmp}/${bg}.png`, `file://${tmp}/${bg}.html`,
       ], { timeout: 60000 });
-      if ((await exec("test", ["-s", `${tmp}/${bg}.png`]))?.code !== 0) throw new Error(`Chrome didn't draw the frames. ${r.stderr.split("\n").filter((l) => !/task_policy|^\s*$/.test(l)).pop() ?? ""}`.trim());
+      if ((await exec("test", ["-s", `${tmp}/${bg}.png`]))?.code !== 0) throw new Error(`Chrome 未能渲染动画帧。${r.stderr.split("\n").filter((l) => !/task_policy|^\s*$/.test(l)).pop() ?? ""}`.trim());
     }
     // Opacity is how alike the black and white shots are; colour comes from the black one, unpremultiplied.
     const matte = await exec(magick, [

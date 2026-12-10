@@ -63,11 +63,11 @@ export const kidStatus = (k, listed) => {
   return s === "error" ? "blocked" : s === "done" ? "idle" : s;
 };
 export const SORTS = [
-  { id: "priority", label: "Priority", icon: "clock" },
-  { id: "grouped", label: "Grouped by space", icon: "layers" },
+  { id: "priority", label: "按优先级", icon: "clock" },
+  { id: "grouped", label: "按工作区分组", icon: "layers" },
 ];
 export const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
-export const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
+export const SECTION = { 4: "需要你", 3: "已完成", 2: "工作中", 1: "空闲" };
 export const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
 // How much is going on at each desk, from any agent that reports it: Hermes through its plugin, Claude Code through a hook
@@ -98,10 +98,10 @@ export const freshDay = () => ({ day: dayKey(), shipped: 0, workMs: 0, bySpace: 
 
 export function duration(ms) {
   const m = Math.floor(ms / 60000);
-  if (m < 1) return "<1m";
-  if (m < 60) return `${m}m`;
+  if (m < 1) return "<1分";
+  if (m < 60) return `${m}分`;
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+  return h < 24 ? `${h}时` : `${Math.floor(h / 24)}天`;
 }
 
 export function thinBar(t, pct, color, width) {
@@ -111,8 +111,8 @@ export function thinBar(t, pct, color, width) {
 }
 export const hpColor = (t, pct) => (pct >= 80 ? t.ansi1 : pct >= 60 ? t.ansi3 : t.ansi2);
 export const spColor = (t, left) => (left <= 10 ? t.ansi1 : left <= 30 ? t.ansi3 : "#89b4fa");
-export const modelOf = (ctx) => (ctx.model ? [ctx.model, ctx.effort].filter(Boolean).join(" · ") : ctx.effort ? `effort ${ctx.effort}` : "");
-export const vitalsTip = (ctx) => [ctx.pct != null ? `Context ${ctx.pct}% used` : null, ctx.quota != null ? `${ctx.quota}% of the quota window left` : null, modelOf(ctx)].filter(Boolean).join(" · ");
+export const modelOf = (ctx) => (ctx.model ? [ctx.model, ctx.effort].filter(Boolean).join(" · ") : ctx.effort ? `推理强度 ${ctx.effort}` : "");
+export const vitalsTip = (ctx) => [ctx.pct != null ? `上下文已用 ${ctx.pct}%` : null, ctx.quota != null ? `额度剩余 ${ctx.quota}%` : null, modelOf(ctx)].filter(Boolean).join(" · ");
 export function vitalsBars(t, ctx, id, width) {
   return v_flex().id(id).gap(2)
     .when(ctx.pct != null, (el) => el.child(thinBar(t, ctx.pct, hpColor(t, ctx.pct), width)))

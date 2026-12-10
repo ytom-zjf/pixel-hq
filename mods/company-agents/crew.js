@@ -65,12 +65,12 @@ export function clashes(snap, isWorking) {
 // <repo>/../.worktrees/<repo>-<ticket>, branch <ticket> (created from the repo's current HEAD, or reused if it exists).
 export async function hire(exec, { ticket, repo }) {
   const t = String(ticket ?? "").trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(t) || t.includes("..") || t.endsWith("/") || t.endsWith(".lock")) throw new Error("Ticket: letters, digits and - _ . / only");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(t) || t.includes("..") || t.endsWith("/") || t.endsWith(".lock")) throw new Error("工单号仅支持字母、数字及 - _ . /");
   const top = (await run(exec, String(repo ?? "").trim(), ["rev-parse", "--show-toplevel"]))?.trim();
   if (!top) {
     // Not a repo itself: point at the repos inside it, if any (a workspace folder with one repo per child).
     const kids = (await exec("sh", ["-c", 'for d in */; do [ -e "${d}.git" ] && echo "${d%/}"; done | head -6'], { cwd: String(repo ?? "").trim(), timeout: 5000 }).catch(() => null))?.stdout?.trim().split("\n").filter(Boolean) ?? [];
-    throw new Error(kids.length ? `Not a git repo. Repos inside it: ${kids.join(", ")}. Type the path of one.` : "That folder is not inside a git repo");
+    throw new Error(kids.length ? `该目录不是 Git 仓库。子目录中发现仓库：${kids.join("、")}，请输入其中之一的路径。` : "该目录不在 Git 仓库内");
   }
   const cut = top.lastIndexOf("/");
   const path = `${top.slice(0, cut)}/.worktrees/${top.slice(cut + 1)}-${t.replace(/\//g, "-")}`;
@@ -78,7 +78,7 @@ export async function hire(exec, { ticket, repo }) {
   if (listed.split("\n").includes(`worktree ${path}`)) return { path, branch: t, reused: true };
   const exists = (await run(exec, top, ["rev-parse", "--verify", "--quiet", `refs/heads/${t}`])) !== null;
   const r = await exec("git", exists ? ["worktree", "add", path, t] : ["worktree", "add", "-b", t, path], { cwd: top, timeout: 60000 });
-  if (r.code !== 0) throw new Error((r.stderr || "git worktree add failed").trim().split("\n").pop());
+  if (r.code !== 0) throw new Error((r.stderr || "git worktree add 执行失败").trim().split("\n").pop());
   return { path, branch: t, reused: false };
 }
 
