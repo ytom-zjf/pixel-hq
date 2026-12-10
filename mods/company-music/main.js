@@ -128,7 +128,7 @@ export default class CompanyMusic extends View {
       setShared("pixel-hq.music", { ...curMusic, error: null });
     }
 
-    this.urlInput = InputState.new({ placeholder: "Search songs or paste a link...", value: initialQuery });
+    this.urlInput = InputState.new({ placeholder: "搜索歌曲或粘贴链接...", value: initialQuery });
     this.urlInput.on("change", (_e, cx) => {
       this.selectedSearchIdx = -1;
       cx.notify();
@@ -288,9 +288,9 @@ export default class CompanyMusic extends View {
       const res = await runPlayer(["search", cleanQuery, this.searchSource, String(SEARCH_LIMIT)], 20000);
       if (reqId !== this.searchReqId) return;
       if (!res) {
-        this.searchError = "Could not search right now. Please try again.";
+        this.searchError = "暂时无法搜索，请稍后重试。";
       } else if (res.status === "error") {
-        this.searchError = res.error || "Could not search right now. Please try again.";
+        this.searchError = res.error || "暂时无法搜索，请稍后重试。";
       } else {
         this.searchError = null;
         this.searchResults = Array.isArray(res.results) ? res.results : [];
@@ -319,7 +319,7 @@ export default class CompanyMusic extends View {
     if (this.installing) return;
     const detectedPlatform = this.platform();
     if (targetOs !== detectedPlatform) {
-      this.installMsg = `Cannot run ${targetOs} package manager on ${detectedPlatform}. Switch to ${detectedPlatform} tab.`;
+      this.installMsg = `无法在 ${detectedPlatform} 上运行 ${targetOs} 包管理器。请切换到 ${detectedPlatform} 标签页。`;
       cx.notify();
       return;
     }
@@ -329,17 +329,17 @@ export default class CompanyMusic extends View {
 
     const restorePlayer = deps.player_file_missing;
     if (restorePlayer) {
-      this.installMsg = "Restoring MusicBox’s player.py…";
+      this.installMsg = "正在恢复音乐盒的 player.py…";
       cx.notify();
-      const failure = await restorePlayerFile().catch(() => "Check write access to the Herdr app folder.");
+      const failure = await restorePlayerFile().catch(() => "请检查 Herdr 应用目录的写入权限。");
       if (failure) {
-        this.installMsg = `Could not restore MusicBox’s player.py. ${failure} Try Auto-Install again.`;
+        this.installMsg = `无法恢复音乐盒的 player.py。${failure} 请重试自动安装。`;
         cx.notify();
         return;
       }
       deps = await this.checkDeps(cx);
       if (deps.player_file_missing) {
-        this.installMsg = "MusicBox’s player.py could not be opened after repair. Check the Herdr app home path, then click Re-check.";
+        this.installMsg = "修复后仍无法打开音乐盒的 player.py。请检查 Herdr 应用配置目录路径后点击重新检测。";
         cx.notify();
         return;
       }
@@ -351,7 +351,7 @@ export default class CompanyMusic extends View {
       await this.installDependencies(targetOs, packages, false, cx);
     } else {
       this.installMsg = dependencyStatusMessage(deps);
-      if (restorePlayer && deps.has_player) this.showInstallSuccess("MusicBox was restored. Audio engine is ready.", cx);
+      if (restorePlayer && deps.has_player) this.showInstallSuccess("音乐盒已恢复，音频引擎已就绪。", cx);
       cx.notify();
     }
   }
@@ -372,7 +372,7 @@ export default class CompanyMusic extends View {
       ...curMusic,
       playing: false,
       status: "buffering",
-      title: safeTitle || "Buffering stream...",
+      title: safeTitle || "正在缓冲音频流...",
       url: cleanUrl,
       error: null,
       history: this.history && this.history.length > 0 ? this.history : (curMusic.history || [])
@@ -476,7 +476,7 @@ export default class CompanyMusic extends View {
         const res = await runPlayer(["volume", String(sent)], 35000);
         if (Number.isInteger(res?.volume)) setShared(VOLUME_KEY, res.volume);
         if (!res || res.status === "error") {
-          this.volumeError = res?.error || "Could not change the volume.";
+          this.volumeError = res?.error || "无法调整音量。";
           break;
         }
         if (res.playing) setShared("pixel-hq.music", res);
@@ -513,8 +513,8 @@ export default class CompanyMusic extends View {
       .flex_shrink_0()
       .gap(4)
       .items_center()
-      .child(div().text_size(8.5).font_bold().text_color("#a6adc8").child("VOL"))
-      .child(button("−", -VOLUME_STEP, level === 0, "Decrease volume"))
+      .child(div().text_size(8.5).font_bold().text_color("#a6adc8").child("音量"))
+      .child(button("−", -VOLUME_STEP, level === 0, "降低音量"))
       .child(
         h_flex()
           .gap(2)
@@ -522,7 +522,7 @@ export default class CompanyMusic extends View {
             div().w(5).h(10).bg(level > index * VOLUME_STEP ? "#89b4fa" : "#313244")
           ))
       )
-      .child(button("+", VOLUME_STEP, level === 100, "Increase volume"))
+      .child(button("+", VOLUME_STEP, level === 100, "提高音量"))
       .child(div().w(30).text_size(9.5).font_bold().text_color("#cdd6f4").child(`${level}%`));
   }
 
@@ -587,7 +587,7 @@ export default class CompanyMusic extends View {
     const isPlaying = Boolean(music.playing);
     const isBuffering = music.status === "buffering" || this.busy;
     const isPaused = music.status === "paused";
-    const currentTitle = music.title || (isPlaying ? "Audio Stream" : "No stream playing");
+    const currentTitle = music.title || (isPlaying ? "音频流" : "暂无播放内容");
 
     const nowSec = Math.floor(Date.now() / 1000);
     const pauseElapsed = Number(music.elapsed || 0);
@@ -605,18 +605,19 @@ export default class CompanyMusic extends View {
     const activeError = this.volumeError || ((isStalePlayerError || isStaleYtDlpError) ? null : rawError);
     const needsSetupGuide = missingPlayer || activeError === PLAYER_START_ERROR;
     const showYtDlpInstall = !this.depStatus?.has_ytdlp && (needsYtDlp(activeError) ||
+      activeError?.startsWith("无法安装 yt-dlp") || activeError?.startsWith("yt-dlp 安装超时") ||
       activeError?.startsWith("Could not install yt-dlp.") || activeError?.startsWith("yt-dlp installation timed out."));
     const isMusicHidden = isMusicBoxHidden();
     const inputVal = this.urlInput?.value?.()?.trim() || "";
     const isUrlInput = Boolean(normalizePlayableUrl(inputVal));
     const showSearchPanel = this.searching || this.searchResults !== null;
     const actionLabel = this.searching
-      ? "SEARCHING..."
+      ? "搜索中..."
       : this.busy
-      ? "STARTING..."
+      ? "启动中..."
       : isUrlInput || !inputVal
-      ? "PLAY"
-      : "SEARCH";
+      ? "播放"
+      : "搜索";
     const actionDisabled = this.searching || this.busy;
 
     return v_flex()
@@ -669,7 +670,7 @@ export default class CompanyMusic extends View {
                   .gap(8)
                   .items_center()
                   .child(svg("mods/company-status/boombox.svg").size(15))
-                  .child(div().font_family(MONO).font_bold().text_size(12).text_color("#89b4fa").child("PIXEL MUSICBOX"))
+                  .child(div().font_family(MONO).font_bold().text_size(12).text_color("#89b4fa").child("像素音乐盒"))
                   .child(
                     div()
                       .px(5)
@@ -680,7 +681,7 @@ export default class CompanyMusic extends View {
                       .text_size(9)
                       .font_family(MONO)
                       .text_color("#a6adc8")
-                      .child("AUDIO ONLY")
+                      .child("纯音频")
                   )
                   .when(missingPlayer, (el) =>
                     el.child(
@@ -699,7 +700,7 @@ export default class CompanyMusic extends View {
                           this.showGuide = true;
                           cx.notify();
                         })
-                        .child("SETUP GUIDE")
+                        .child("配置指南")
                     )
                   )
               )
@@ -721,7 +722,7 @@ export default class CompanyMusic extends View {
                       .bg(isMusicHidden ? "#45475a" : "#313244")
                       .text_color(isMusicHidden ? "#f9e2af" : t.dim)
                       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                      .tooltip(isMusicHidden ? "Show on status bar" : "Hide MusicBox from status bar")
+                      .tooltip(isMusicHidden ? "在状态栏显示" : "在状态栏隐藏音乐盒")
                       .on_click((_e, cx) => {
                         const nextVal = !isMusicBoxHidden();
                         try {
@@ -737,7 +738,7 @@ export default class CompanyMusic extends View {
                         });
                         cx.notify();
                       })
-                      .child(isMusicHidden ? "STATUS: HIDDEN" : "STATUS: SHOWN")
+                      .child(isMusicHidden ? "状态栏：隐藏" : "状态栏：显示")
                   )
                   .child(
                     h_flex()
@@ -774,7 +775,7 @@ export default class CompanyMusic extends View {
             .items_center()
             .gap(6)
             .child(div().text_size(10).child("💡"))
-            .child(div().text_size(9.5).text_color("#f9e2af").child("MusicBox hidden from status bar. Reopen with Ctrl + Shift + M"))
+            .child(div().text_size(9.5).text_color("#f9e2af").child("音乐盒已从状态栏隐藏。按 Ctrl + Shift + M 可重新打开"))
         )
       )
       .child(
@@ -889,7 +890,7 @@ export default class CompanyMusic extends View {
                 .gap(6)
                 .items_center()
                 .child(svg(`mods/company-music/${this.installing ? "hourglass" : "warning"}.svg`).size(12).text_color(this.installing ? "#f9e2af" : "#f38ba8"))
-                .child(div().font_bold().text_size(10.5).text_color(this.installing ? "#f9e2af" : "#f38ba8").child(this.installing ? "INSTALLING AUDIO EXTRACTOR..." : this.searchError && !this.error && !music.error ? "SEARCH NOTICE" : "AUDIO PLAYER ERROR"))
+                .child(div().font_bold().text_size(10.5).text_color(this.installing ? "#f9e2af" : "#f38ba8").child(this.installing ? "正在安装音频解析器..." : this.searchError && !this.error && !music.error ? "搜索提示" : "播放器错误"))
                 .child(div().flex_1())
                 .when(Boolean(showYtDlpInstall || this.installing), (headEl) =>
                   headEl.child(
@@ -904,7 +905,7 @@ export default class CompanyMusic extends View {
                           .text_size(9.5)
                           .font_bold()
                           .text_color("#f9e2af")
-                          .child("INSTALLING...")
+                          .child("安装中...")
                       )
                       .when(!this.installing, (b) =>
                         b
@@ -919,7 +920,7 @@ export default class CompanyMusic extends View {
                           .text_color("#89b4fa")
                           .hover((s) => s.bg("#89b4fa44"))
                           .on_click((_e, cx) => cx.spawn((cx) => this.installYtDlpOnly(cx)))
-                          .child("INSTALL YT-DLP")
+                          .child("安装 yt-dlp")
                       )
                   )
                 )
@@ -940,7 +941,7 @@ export default class CompanyMusic extends View {
                         this.showGuide = true;
                         cx.notify();
                       })
-                      .child("SETUP GUIDE →")
+                      .child("配置指南 →")
                   )
                 )
             )
@@ -949,7 +950,7 @@ export default class CompanyMusic extends View {
                 v_flex()
                   .w_full()
                   .gap(3)
-                  .child(div().text_size(10).text_color("#f9e2af").child(installMsg || "Installing yt-dlp..."))
+                  .child(div().text_size(10).text_color("#f9e2af").child(installMsg || "正在安装 yt-dlp..."))
                   .when(Boolean(setup?.logPath), (row) => row.child(this.renderInstallProgress(setup)))
               )
             )
@@ -1020,7 +1021,7 @@ export default class CompanyMusic extends View {
                   .child(
                     h_flex().gap(4).items_center()
                       .child(svg(`mods/company-music/${isPlaying ? "dot" : isBuffering ? "hourglass" : isPaused ? "pause" : "stop"}.svg`).size(10))
-                      .child(isPlaying ? "PLAYING [STEREO]" : isBuffering ? "BUFFERING..." : isPaused ? "PAUSED" : "STANDBY")
+                      .child(isPlaying ? "播放中 [立体声]" : isBuffering ? "缓冲中..." : isPaused ? "已暂停" : "待机")
                   )
               )
           )
@@ -1028,7 +1029,7 @@ export default class CompanyMusic extends View {
             v_flex()
               .w_full()
               .gap(1)
-              .child(div().text_size(8.5).font_bold().font_family(MONO).text_color(isPlaying ? "#a6e3a1" : t.dim).child("AUDIO OUTPUT // DECK A"))
+              .child(div().text_size(8.5).font_bold().font_family(MONO).text_color(isPlaying ? "#a6e3a1" : t.dim).child("音频输出 // 通道 A"))
               .child(div().font_bold().font_family(MONO).text_size(11.5).text_color(isPlaying ? "#a6e3a1" : "#cdd6f4").truncate().child(currentTitle))
           )
           .child(
@@ -1067,8 +1068,8 @@ export default class CompanyMusic extends View {
                           .text_color(isPlaying ? "#a6e3a1" : t.dim)
                           .child(
                             dur > 0
-                              ? `TAPE TIME: ${formatTime(liveElapsed)} / ${formatTime(dur)}`
-                              : `LIVE STREAM: ${formatTime(liveElapsed)}`
+                              ? `播放进度：${formatTime(liveElapsed)} / ${formatTime(dur)}`
+                              : `实时音频流：${formatTime(liveElapsed)}`
                           )
                       )
                   )
@@ -1102,12 +1103,12 @@ export default class CompanyMusic extends View {
                     .cursor_pointer()
                     .children(box("#45475a", "#313244", "#11111b"))
                     .hover((s) => s.text_color("#ffffff"))
-                    .tooltip("Previous track / station")
+                    .tooltip("上一曲 / 电台")
                     .on_click((_e, cx) => this.prev(cx))
                     .child(
                       h_flex().gap(4).items_center()
                         .child(svg("mods/company-music/prev.svg").size(11).text_color("#cdd6f4"))
-                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("PREV")),
+                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("上一曲")),
                     ),
                 ),
               )
@@ -1125,7 +1126,7 @@ export default class CompanyMusic extends View {
                     .child(
                       h_flex().gap(4).items_center()
                         .child(svg("mods/company-music/pause.svg").size(11).text_color("#cdd6f4"))
-                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("PAUSE")),
+                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("暂停")),
                     ),
                 ),
               )
@@ -1143,7 +1144,7 @@ export default class CompanyMusic extends View {
                     .child(
                       h_flex().gap(4).items_center()
                         .child(svg("mods/company-music/play.svg").size(11).text_color("#a6e3a1"))
-                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#a6e3a1").child("RESUME")),
+                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#a6e3a1").child("继续")),
                     ),
                 ),
               )
@@ -1161,7 +1162,7 @@ export default class CompanyMusic extends View {
                     .child(
                       h_flex().gap(4).items_center()
                         .child(svg("mods/company-music/stop.svg").size(11).text_color("#f38ba8"))
-                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#f38ba8").child("STOP")),
+                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#f38ba8").child("停止")),
                     ),
                 ),
               )
@@ -1175,12 +1176,12 @@ export default class CompanyMusic extends View {
                     .cursor_pointer()
                     .children(box("#45475a", "#313244", "#11111b"))
                     .hover((s) => s.text_color("#ffffff"))
-                    .tooltip("Next track / station")
+                    .tooltip("下一曲 / 电台")
                     .on_click((_e, cx) => this.next(cx))
                     .child(
                       h_flex().gap(4).items_center()
                         .child(svg("mods/company-music/next.svg").size(11).text_color("#cdd6f4"))
-                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("NEXT")),
+                        .child(div().text_size(9.5).font_family(MONO).font_bold().text_color("#cdd6f4").child("下一曲")),
                     ),
                 ),
               )
@@ -1205,7 +1206,7 @@ export default class CompanyMusic extends View {
                     .text_size(9.5)
                     .font_bold()
                     .text_color(t.dim)
-                    .child(`RECENTLY PLAYED (${this.history.length})`)
+                    .child(`最近播放 (${this.history.length})`)
                 )
                 .child(
                   div()
@@ -1221,7 +1222,7 @@ export default class CompanyMusic extends View {
                     .text_color("#a6adc8")
                     .hover((s) => s.bg(t.hover))
                     .on_click((_e, cx) => this.clearHistory(cx))
-                    .child("× CLEAR")
+                    .child("× 清空")
                 )
             )
             .child(
@@ -1235,7 +1236,7 @@ export default class CompanyMusic extends View {
                     const active = music.url === h.url;
                     const isMedia = h.url.includes("youtube.com") || h.url.includes("youtu.be") || h.url.includes("soundcloud.com");
                     const icon = isMedia ? "🎬" : "📻";
-                    const badgeText = h.url.includes("soundcloud") ? "SOUNDCLOUD" : isMedia ? "YOUTUBE" : "DIRECT";
+                    const badgeText = h.url.includes("soundcloud") ? "SoundCloud" : isMedia ? "YouTube" : "直连";
                     const badgeColor = isMedia ? "#f38ba8" : "#89b4fa";
 
                     return h_flex()
@@ -1308,7 +1309,7 @@ export default class CompanyMusic extends View {
                           .font_family(MONO)
                           .font_bold()
                           .text_color(active && isPlaying ? "#a6e3a1" : "#cdd6f4")
-                          .child(h_flex().gap(3).items_center().child(svg(`mods/company-music/${active && isPlaying ? "dot" : "play"}.svg`).size(9)).child(div().child(active && isPlaying ? "PLAYING" : "PLAY")))
+                          .child(h_flex().gap(3).items_center().child(svg(`mods/company-music/${active && isPlaying ? "dot" : "play"}.svg`).size(9)).child(div().child(active && isPlaying ? "播放中" : "播放")))
                       );
                   })
                 )
@@ -1331,7 +1332,7 @@ export default class CompanyMusic extends View {
                     .text_size(9.5)
                     .font_bold()
                     .text_color("#89b4fa")
-                    .child("SYNTHESIZER SOUND BANKS // DIRECT STREAM")
+                    .child("合成器电台 // 音频直连")
                 )
             )
             .children(
@@ -1384,7 +1385,7 @@ export default class CompanyMusic extends View {
                       .font_family(MONO)
                       .font_bold()
                       .text_color(active ? "#89b4fa" : "#6c7086")
-                      .child(h_flex().gap(3).items_center().when(active && isPlaying, (el) => el.child(svg("mods/company-music/dot.svg").size(9))).child(div().child(active && isPlaying ? "ON AIR" : p.tag)))
+                      .child(h_flex().gap(3).items_center().when(active && isPlaying, (el) => el.child(svg("mods/company-music/dot.svg").size(9))).child(div().child(active && isPlaying ? "播放中" : p.tag)))
                   );
               })
             )
