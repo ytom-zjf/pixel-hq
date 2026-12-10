@@ -39,12 +39,12 @@ const SPECIES = {
 };
 
 const AGENTS = [
-  { match: (k) => k.includes("hermes"), species: "herald", role: "Chief of Staff" },
-  { match: (k) => k.includes("claude"), species: "crab", role: "Staff Engineer" },
-  { match: (k) => k.includes("codex"), species: "bot", role: "Code Reviewer" },
-  { match: (k) => k.includes("opencode"), species: "penguin", role: "Platform Engineer" },
-  { match: (k) => k.includes("antigravity") || k === "agy", species: "arch", role: "Systems Architect" },
-  { match: (k) => k === "omp" || k.includes("oh my pi"), species: "pi", role: "Pi Engineer" },
+  { match: (k) => k.includes("hermes"), species: "herald", role: "幕僚长" },
+  { match: (k) => k.includes("claude"), species: "crab", role: "资深工程师" },
+  { match: (k) => k.includes("codex"), species: "bot", role: "代码审查官" },
+  { match: (k) => k.includes("opencode"), species: "penguin", role: "平台工程师" },
+  { match: (k) => k.includes("antigravity") || k === "agy", species: "arch", role: "系统架构师" },
+  { match: (k) => k === "omp" || k.includes("oh my pi"), species: "pi", role: "Pi 工程师" },
 ];
 export function agentOf(key) {
   const k = String(key ?? "").toLowerCase();
@@ -160,13 +160,13 @@ export const DUCK_CENTER = (ROOM + 125) / WIDTH;
 
 // The moods a figure set can pick, in the order the editor shows them.
 export const MOODS = [
-  { id: "stab", label: "Typing" },
-  { id: "angry", label: "Waving" },
-  { id: "scowl", label: "Waving, urgent" },
-  { id: "happy", label: "Celebrating" },
-  { id: "content", label: "Coffee break" },
-  { id: "snooze", label: "Snoozing" },
-  { id: "urge", label: "Urge / Wake up" },
+  { id: "stab", label: "编码中" },
+  { id: "angry", label: "招手求助" },
+  { id: "scowl", label: "紧急求助" },
+  { id: "happy", label: "庆祝完工" },
+  { id: "content", label: "咖啡小憩" },
+  { id: "snooze", label: "打盹中" },
+  { id: "urge", label: "催促醒来" },
 ];
 
 export function duck(status, height, waited = 0) {

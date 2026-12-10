@@ -18,7 +18,7 @@ const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").repla
 // title, as the agents list does; a name the person gave stays.
 function label(tab, lead) {
   const prog = lead?.program?.name;
-  const base = tab.named ? tab.name : prog ?? "Terminal";
+  const base = tab.named ? tab.name : prog ?? "终端";
   if (!lead?.program?.agent) return base;
   const live = clean(lead.title);
   // clean() would strip a path's leading ~ or /: test the title with only its status glyph gone.
@@ -253,8 +253,8 @@ export default class Tabs extends View {
         .when(Boolean(d?.moved && shown[d.i]?.id === d.id), el => el.child(div().absolute().top(0).bottom(0)
           .left((d.ids.slice(0, d.i).reduce((a, id) => a + (this.widths[id] ?? 0) + 3 * z, 0) + d.dx) / z)
           .flex().items_center().child(item(shown[d.i], d.i)))))
-      .when(enabled.includes("files"), el => el.child(panelButton("files", "Files")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes")))
+      .when(enabled.includes("files"), el => el.child(panelButton("files", "文件")))
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "变更")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/company-tabs/win-min.svg").size(14) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/company-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(14) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/company-tabs/win-close.svg").size(14) : svg("mods/company-pane/close.svg").size(13), () => run("window.close"))));

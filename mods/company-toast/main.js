@@ -18,10 +18,10 @@ const box = (frame, fill, shadow) => [
 ];
 
 const LEVEL_CONFIG = {
-  error: { badge: "ERR", tone: "blocked", fallback: "#f38ba8" },
-  warning: { badge: "WARN", tone: "working", fallback: "#f9e2af" },
-  success: { badge: "OK", tone: "ansi2", fallbackTone: "done", fallback: "#a6e3a1" },
-  info: { badge: "INFO", tone: "accent", fallback: "#89b4fa" },
+  error: { badge: "错误", tone: "blocked", fallback: "#f38ba8" },
+  warning: { badge: "警告", tone: "working", fallback: "#f9e2af" },
+  success: { badge: "成功", tone: "ansi2", fallbackTone: "done", fallback: "#a6e3a1" },
+  info: { badge: "提示", tone: "accent", fallback: "#89b4fa" },
 };
 
 function opaqueHex(color, fallback) {
@@ -122,7 +122,7 @@ export default class Toast extends View {
                   .font_family(MONO)
                   .text_size(11.5)
                   .text_color(lvl.color)
-                  .child(login ? `${login[1]} NEEDS LOGIN` : p.title ?? ""),
+                  .child(login ? `${login[1]} 需要登录` : p.title ?? ""),
               )
               .when(!login && Boolean(p.body), (el) =>
                 el.child(
@@ -172,7 +172,7 @@ export default class Toast extends View {
                             .font_bold()
                             .text_size(9)
                             .text_color(this.copied ? palette.copied : palette.copy)
-                            .child(this.copied ? "COPIED" : "COPY"),
+                            .child(this.copied ? "已复制" : "复制"),
                         ),
                     ),
                 ),

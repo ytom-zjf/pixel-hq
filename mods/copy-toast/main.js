@@ -66,7 +66,7 @@ function summarize(text) {
     .map((l) => l.trim())
     .find((l) => l.length > 0) ?? "";
   const preview = truncateVisual(firstLine, 34);
-  const meta = lines > 1 ? `${lines} lines · ${chars} chars` : `${chars} chars`;
+  const meta = lines > 1 ? `${lines} 行 · ${chars} 字` : `${chars} 字`;
   return { meta, preview };
 }
 
@@ -114,7 +114,7 @@ export default class CopyToast extends View {
         for (;;) {
           const cmd = await nextCommand();
           if (cmd === "test") {
-            this.showToast("Sample copied text · 复制成功测试", cx, 4500);
+            this.showToast("示例复制文本 · 复制成功测试", cx, 4500);
           }
         }
       });
@@ -256,7 +256,7 @@ export default class CopyToast extends View {
                   .font_bold()
                   .text_size(8.5)
                   .text_color(accent)
-                  .child("COPIED"),
+                  .child("已复制"),
               ),
           )
           .child(
