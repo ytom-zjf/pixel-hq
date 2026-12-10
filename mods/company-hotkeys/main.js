@@ -16,50 +16,50 @@ const box = (frame, fill, shadow) => [
 
 const HOTKEY_CATEGORIES = [
   {
-    category: "Workspace Floors",
+    category: "工作区",
     items: [
-      { action: "mod.open:company-switcher", name: "Floor Switcher", desc: "Open floor switcher (hold Ctrl and press ` repeatedly to cycle)" },
-      { action: "space.next", name: "Next Floor", desc: "Switch to next workspace floor" },
-      { action: "space.prev", name: "Previous Floor", desc: "Switch to previous workspace floor" },
-      { action: "space.new", name: "New Floor", desc: "Create a new workspace floor" },
-      { action: "space.select:1", name: "Jump to Floor 1–9", desc: "Jump directly to floor 1–9", customKeys: ["alt-1 … alt-9"] },
-      { action: "space.rename", name: "Rename Floor", desc: "Rename current workspace floor" },
+      { action: "mod.open:company-switcher", name: "工作区切换器", desc: "打开工作区切换器（按住 Ctrl 连按 ` 键循环切换）" },
+      { action: "space.next", name: "下一个工作区", desc: "切换到下一个工作区" },
+      { action: "space.prev", name: "上一个工作区", desc: "切换到上一个工作区" },
+      { action: "space.new", name: "新建工作区", desc: "创建一个新的工作区" },
+      { action: "space.select:1", name: "跳转到工作区 1–9", desc: "直接跳转到第 1–9 个工作区", customKeys: ["alt-1 … alt-9"] },
+      { action: "space.rename", name: "重命名工作区", desc: "重命名当前工作区" },
     ],
   },
   {
-    category: "Split Panes",
+    category: "分屏与窗格",
     items: [
-      { action: "pane.split:right", name: "Split Right", desc: "Split active pane vertically to the right" },
-      { action: "pane.split:down", name: "Split Down", desc: "Split active pane horizontally downward" },
-      { action: "pane.close", name: "Close Pane", desc: "Close active workspace pane" },
-      { action: "pane.zoom", name: "Toggle Zoom", desc: "Toggle maximize / restore active pane" },
-      { action: "layout.switch", name: "Switch Layout", desc: "Switch active display layout" },
-      { action: "pane.go:left", name: "Focus Navigation", desc: "Navigate focus between adjacent panes", customKeys: ["alt-h / j / k / l", "alt-left / right"] },
+      { action: "pane.split:right", name: "向右分屏", desc: "将当前窗格向右拆分" },
+      { action: "pane.split:down", name: "向下分屏", desc: "将当前窗格向下拆分" },
+      { action: "pane.close", name: "关闭窗格", desc: "关闭当前工作区窗格" },
+      { action: "pane.zoom", name: "最大化 / 还原窗格", desc: "切换当前窗格的最大化与还原状态" },
+      { action: "layout.switch", name: "切换布局", desc: "切换当前显示布局" },
+      { action: "pane.go:left", name: "切换窗格焦点", desc: "在相邻窗格之间移动焦点", customKeys: ["alt-h / j / k / l", "alt-left / right"] },
     ],
   },
   {
-    category: "Tabs & Terminals",
+    category: "标签页与终端",
     items: [
-      { action: "tab.new", name: "New Tab", desc: "Open a new terminal tab in active pane" },
-      { action: "tab.close", name: "Close Tab", desc: "Close current terminal tab" },
-      { action: "tab.next", name: "Next Tab", desc: "Switch to next tab" },
-      { action: "tab.prev", name: "Previous Tab", desc: "Switch to previous tab" },
-      { action: "tab.select:1", name: "Jump to Tab 1–9", desc: "Jump directly to tab 1–9", customKeys: ["ctrl-1 … ctrl-9"] },
-      { action: "tab.rename", name: "Rename Tab", desc: "Rename current terminal tab" },
-      { action: "terminal.copy", name: "Copy Selection", desc: "Copy selection from terminal" },
-      { action: "terminal.paste", name: "Paste", desc: "Paste clipboard text into terminal" },
-      { action: "terminal.search", name: "Search Terminal", desc: "Search scrollback buffer in terminal" },
+      { action: "tab.new", name: "新建标签页", desc: "在当前窗格打开新的终端标签页" },
+      { action: "tab.close", name: "关闭标签页", desc: "关闭当前终端标签页" },
+      { action: "tab.next", name: "下一个标签页", desc: "切换到下一个标签页" },
+      { action: "tab.prev", name: "上一个标签页", desc: "切换到上一个标签页" },
+      { action: "tab.select:1", name: "跳转到标签页 1–9", desc: "直接跳转到第 1–9 个标签页", customKeys: ["ctrl-1 … ctrl-9"] },
+      { action: "tab.rename", name: "重命名标签页", desc: "重命名当前终端标签页" },
+      { action: "terminal.copy", name: "复制选中内容", desc: "复制终端中选中的文本" },
+      { action: "terminal.paste", name: "粘贴", desc: "将剪贴板内容粘贴到终端" },
+      { action: "terminal.search", name: "搜索终端", desc: "在终端历史输出中搜索" },
     ],
   },
   {
-    category: "System & Palette",
+    category: "系统与命令面板",
     items: [
-      { action: "app.palette", name: "Command Palette", desc: "Open global command palette" },
-      { action: "mod.open:company-music", name: "Pixel MusicBox", desc: "Toggle Pixel MusicBox player", customKeys: ["ctrl-shift-m"] },
-      { action: "app.settings", name: "Settings", desc: "Open application settings" },
-      { action: "app.help", name: "Help", desc: "Open help and documentation" },
-      { action: "layout.toggle:sidebar", name: "Toggle Sidebar", desc: "Toggle left sidebar" },
-      { action: "app.zoom_in", name: "Zoom In / Out / Reset", desc: "Adjust UI zoom scale", customKeys: ["ctrl-+", "ctrl--", "ctrl-0"] },
+      { action: "app.palette", name: "命令面板", desc: "打开全局命令面板" },
+      { action: "mod.open:company-music", name: "像素音乐盒", desc: "打开或关闭像素音乐盒", customKeys: ["ctrl-shift-m"] },
+      { action: "app.settings", name: "设置", desc: "打开应用设置" },
+      { action: "app.help", name: "帮助", desc: "打开帮助与文档" },
+      { action: "layout.toggle:sidebar", name: "切换侧边栏", desc: "显示或隐藏左侧边栏" },
+      { action: "app.zoom_in", name: "缩放界面", desc: "放大、缩小或重置界面缩放比例", customKeys: ["ctrl-+", "ctrl--", "ctrl-0"] },
     ],
   },
 ];
@@ -175,7 +175,7 @@ export default class CompanyHotkeys extends View {
                       .text_size(12)
                       .font_bold()
                       .text_color("#cdd6f4")
-                      .child("HOTKEYS REFERENCE"),
+                      .child("快捷键速查"),
                   )
                   .child(
                     div()
@@ -187,7 +187,7 @@ export default class CompanyHotkeys extends View {
                       .text_size(9)
                       .font_bold()
                       .text_color("#89b4fa")
-                      .child("READ-ONLY"),
+                      .child("只读"),
                   ),
               )
               .child(
@@ -242,7 +242,7 @@ export default class CompanyHotkeys extends View {
                         .font_family(MONO)
                         .text_size(10)
                         .text_color("#89b4fa")
-                        .child(`■ ${cat.category.toUpperCase()} ■`),
+                        .child(`■ ${cat.category} ■`),
                     ),
                 )
                 .child(
@@ -329,8 +329,8 @@ export default class CompanyHotkeys extends View {
               .font_family(MONO)
               .text_size(9)
               .text_color("#6c7086")
-              .child("HOLD CTRL + TAP P TO CYCLE FLOORS · ALT+[ / ALT+] SWITCH FLOORS")
-              .child("ESC CLOSE"),
+              .child("按住 Ctrl+` 循环切换工作区 · Alt+[ / Alt+] 切换工作区")
+              .child("Esc 关闭"),
           ),
       );
   }
