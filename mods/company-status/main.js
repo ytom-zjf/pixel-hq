@@ -256,7 +256,7 @@ export default class WorkspaceStatus extends View {
         ...(cur || {}),
         playing: false,
         status: "buffering",
-        title: "Switching station..."
+        title: "正在切换电台..."
       });
       if (cx) cx.notify();
     }
@@ -278,7 +278,7 @@ export default class WorkspaceStatus extends View {
     const b = all.find((k) => k.keys === "ctrl-`" || k.keys === "cmd-`") ?? all[0];
     const parts = b && b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b?.keys.split("-");
     const key = parts ? parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("") : (mac ? "⌘`" : "Ctrl+`");
-    return `${key} Switcher`;
+    return `${key} 切换器`;
   }
 
   hint(t) {
@@ -287,7 +287,7 @@ export default class WorkspaceStatus extends View {
     const b = keys().find((k) => k.section === "global" && k.action === "app.palette");
     const parts = b && b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b?.keys.split("-");
     const key = parts && parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("");
-    return key ? `${key}  commands` : "commands";
+    return key ? `${key} 命令` : "命令";
   }
 
   render() {
@@ -308,22 +308,22 @@ export default class WorkspaceStatus extends View {
     const pill = (color, text) => h_flex().gap(6).items_center().child(div().size(6).bg(color)).child(text.toUpperCase());
     return h_flex().size_full().px(14).gap(14).items_center().bg(t.chrome).border_t(1).border_color(t.surface).font_family(MONO).text_size(11).text_color(t.muted)
       .child(div().font_bold().text_size(11).text_color("#b4befe").child("PIXEL HQ"))
-      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
+      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "本机"))
       .when(Boolean(currentBranch), el => el.child(label("branch", currentBranch)))
-      .child(div().text_color(t.dim).child(`${list.length} ON THE TEAM`))
+      .child(div().text_color(t.dim).child(`${list.length} 个智能体`))
       .when(this.showingUpdate, (el) => el.child(
         h_flex().id("update-status-pill").gap(6).items_center().px(7).py(2)
           .bg("#89b4fa").text_color(t.chrome)
-          .tooltip("Downloading and installing the Pixel HQ update")
-          .child(svg("mods/company-status/hourglass.svg").size(12)).child(div().font_bold().text_size(11).child("Updating Pixel HQ..."))
+          .tooltip("正在下载并安装 PIXEL HQ 更新")
+          .child(svg("mods/company-status/hourglass.svg").size(12)).child(div().font_bold().text_size(11).child("正在更新 PIXEL HQ..."))
       ))
       .when(Boolean(!this.showingUpdate && shared("pixel-hq.new-version")), (el) => {
         const upd = shared("pixel-hq.new-version");
         const urgent = Boolean(upd?.isUrgent);
         const pillBg = urgent ? (t.blocked ?? "#f38ba8") : t.accent;
         const verText = upd?.versionLabel ?? `v${upd.version}`;
-        const pillText = urgent ? `Urgent update: ${verText}` : `New update: ${verText}`;
-        const tooltip = `Install Pixel HQ ${verText}`;
+        const pillText = urgent ? `紧急更新：${verText}` : `发现新版本：${verText}`;
+        const tooltip = `安装 PIXEL HQ ${verText}`;
         return el.child(
           h_flex().id("update-status-pill").gap(6).items_center().px(7).py(2)
             .bg(pillBg).text_color(t.chrome).cursor_pointer().hover(s => s.opacity(0.85))
@@ -335,22 +335,22 @@ export default class WorkspaceStatus extends View {
         );
       })
       .child(chip(h_flex(), t).id("btn-check-update")
-        .tooltip("Check for a new Pixel HQ release")
+        .tooltip("检查 PIXEL HQ 新版本")
         .on_click(() => agentsShown(layout())
           ? run("company-agents.checkUpdate")
           : openOverlay({ mod: "company-agents", kind: "dialog", frame: "none", width: 680, height: 480, props: { changelog: true, checkUpdate: true } }))
-        .child((() => { const stamp = shared("pixel-hq.checking-update"); return stamp && Date.now() - stamp < 30000 ? "CHECKING…" : "CHECK UPDATE"; })()))
+        .child((() => { const stamp = shared("pixel-hq.checking-update"); return stamp && Date.now() - stamp < 30000 ? "检查中…" : "检查更新"; })()))
       .child(chip(h_flex(), t).id("btn-changelog")
-        .tooltip("View Pixel HQ release notes")
+        .tooltip("查看 PIXEL HQ 更新日志")
         .on_click(() => openOverlay({ mod: "company-agents", kind: "dialog", frame: "none", width: 680, height: 480, props: { changelog: true } }))
-        .child("CHANGELOG"))
-      .when(n("working") > 0, el => el.child(pill("#89b4fa", `${n("working")} typing`)))
+        .child("更新日志"))
+      .when(n("working") > 0, el => el.child(pill("#89b4fa", `${n("working")} 工作中`)))
       .when(n("blocked") > 0, el => el.child(div().id("needs-you-pill").cursor_pointer().px(4).hover(s => s.bg(t.hover))
-        .tooltip("Open the needs-you list")
+        .tooltip("打开待处理列表")
         .on_click(() => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 340, height: Math.min(440, Math.max(150, 52 + n("blocked") * 56)), props: { needsYou: true } }))
-        .child(pill(t.blocked ?? "#e8744f", `${n("blocked")} ${n("blocked") === 1 ? "needs" : "need"} you`))))
-      .when(n("done") > 0, el => el.child(pill(t.done ?? "#8ec07c", `${n("done")} shipped`)))
-      .when(list.length - n("working") - n("blocked") - n("done") > 0, el => el.child(pill(t.dim ?? "#9a8f86", `${list.length - n("working") - n("blocked") - n("done")} on break`)))
+        .child(pill(t.blocked ?? "#e8744f", `${n("blocked")} 需要你`))))
+      .when(n("done") > 0, el => el.child(pill(t.done ?? "#8ec07c", `${n("done")} 已完成`)))
+      .when(list.length - n("working") - n("blocked") - n("done") > 0, el => el.child(pill(t.dim ?? "#9a8f86", `${list.length - n("working") - n("blocked") - n("done")} 空闲`)))
       .child(div().flex_1())
       .when(!isMusicBoxDisabled(), (el) =>
         el.child(
@@ -369,19 +369,19 @@ export default class WorkspaceStatus extends View {
                 .cursor_pointer()
                 .bg("#313244")
                 .text_color("#f9e2af")
-                .tooltip(setup.msg || "Installing audio engine... · Click to view")
+                .tooltip(setup.msg || "正在安装音频引擎… · 点击查看")
                 .on_click(() => run("mod.open", { name: "company-music" }))
                 .on_mouse_down("right", (_e, cx) => {
                   cx.stop_propagation();
                   hideMusicBox(cx);
                 })
                 .child(svg("mods/company-status/hourglass.svg").size(12).text_color("#f9e2af"))
-                .child(div().truncate().text_size(11).font_semibold().child("Installing..."));
+                .child(div().truncate().text_size(11).font_semibold().child("安装中…"));
             }
             const isPlaying = Boolean(m?.playing);
             const isPaused = m?.status === "paused";
             const isBuffering = m?.status === "buffering";
-            const title = m?.title || "MusicBox";
+            const title = m?.title || "音乐盒";
 
             const nowSec = Math.floor(Date.now() / 1000);
             const pauseElapsed = Number(m?.elapsed || 0);
@@ -392,7 +392,7 @@ export default class WorkspaceStatus extends View {
             const timeText = dur > 0 ? `${formatTime(liveElapsed)}/${formatTime(dur)}` : formatTime(liveElapsed);
             if (isPlaying || isPaused || isBuffering) {
               const playPauseIcon = isPlaying ? "pause" : "play";
-              const playPauseTooltip = isPlaying ? "Pause" : "Resume";
+              const playPauseTooltip = isPlaying ? "暂停" : "继续播放";
               return h_flex()
                 .id("btn-music-bar")
                 .gap(3)
@@ -419,7 +419,7 @@ export default class WorkspaceStatus extends View {
                     .text_size(13.5)
                     .text_color(t.dim)
                     .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                    .tooltip("Previous track / station")
+                    .tooltip("上一首 / 上一个电台")
                     .on_click((_e, cx) => this.musicAction("prev", cx))
                     .child(svg("mods/company-status/prev.svg").size(13))
                 )
@@ -451,7 +451,7 @@ export default class WorkspaceStatus extends View {
                     .text_size(13.5)
                     .text_color("#f38ba8")
                     .hover((s) => s.bg(t.hover))
-                    .tooltip("Stop playback")
+                    .tooltip("停止播放")
                     .on_click((_e, cx) => this.musicAction("stop", cx))
                     .child(svg("mods/company-status/stop.svg").size(12))
                 )
@@ -467,7 +467,7 @@ export default class WorkspaceStatus extends View {
                     .text_size(13.5)
                     .text_color(t.dim)
                     .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                    .tooltip("Next track / station")
+                    .tooltip("下一首 / 下一个电台")
                     .on_click((_e, cx) => this.musicAction("next", cx))
                     .child(svg("mods/company-status/next.svg").size(13))
                 )
@@ -481,7 +481,7 @@ export default class WorkspaceStatus extends View {
                     
                     .max_w(250)
                     .hover((s) => s.bg(t.hover))
-                    .tooltip(`Pixel MusicBox: ${title} (${timeText}) · Open controls · Right-click to hide from status bar`)
+                    .tooltip(`像素音乐盒：${title} (${timeText}) · 打开控制面板 · 右键从状态栏隐藏`)
                     .on_click(() => run("mod.open", { name: "company-music" }))
                     .child(svg("mods/company-status/boombox.svg").size(14).flex_none())
                     .child(div().truncate().text_size(11.5).font_semibold().text_color(t.foreground).child(title))
@@ -496,34 +496,34 @@ export default class WorkspaceStatus extends View {
             }
             return chip(h_flex(), t)
               .id("btn-music")
-              .tooltip("Open Pixel MusicBox · Right-click to hide from status bar")
+              .tooltip("打开像素音乐盒 · 右键从状态栏隐藏")
               .on_click(() => run("mod.open", { name: "company-music" }))
               .on_mouse_down("right", (_e, cx) => {
                 cx.stop_propagation();
                 hideMusicBox(cx);
               })
-              .child("MUSICBOX");
+              .child("音乐盒");
           })()
         )
       )
       .child(
         chip(h_flex(), t)
           .id("btn-switcher")
-          .tooltip("Open Floor Switcher")
+          .tooltip("打开工作区切换器")
           .on_click(() => run("mod.open", { name: "company-switcher" }))
           .child(this.switcherHint().toUpperCase())
       )
       .child(
         chip(h_flex(), t)
           .id("btn-hotkeys")
-          .tooltip("Configure Hotkeys")
+          .tooltip("配置快捷键")
           .on_click(() => run("mod.open", { name: "company-hotkeys" }))
-          .child("HOTKEYS")
+          .child("快捷键")
       )
       .child(
         chip(h_flex().id("palette"), t)
           .on_click(() => run("app.palette"))
-          .child(this.hint(t).replace("  commands", " COMMANDS").replace(/^commands$/, "COMMANDS"))
+          .child(this.hint(t))
       );
   }
 }

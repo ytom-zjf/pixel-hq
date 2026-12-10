@@ -24,7 +24,7 @@ const bang = (c) => div().relative().flex_none().w(4).h(10)
 const tick = (c) => div().relative().flex_none().w(10).h(10)
   .children([[0, 6], [2, 8], [4, 6], [6, 4], [8, 2]].map(([x, y]) => div().absolute().left(x).top(y - 2).w(2).h(4).bg(c)));
 
-const ROLE = (p) => agentOf(p.program?.key)?.role ?? (p.program?.shell ? "Terminal" : (p.program?.name ?? "Contractor"));
+const ROLE = (p) => agentOf(p.program?.key)?.role ?? (p.program?.shell ? "终端" : (p.program?.name ?? "协作者"));
 
 function paneFrame(node) {
   if (!node || node.hidden) return null;
@@ -113,7 +113,7 @@ export default class CompanyPane extends View {
           .children(box(t.raised, t.chrome, t.surface))
           .font_family(MONO).font_bold().text_size(11).text_color(t.muted).child(">_");
     const custom = (shared("pixel-hq.names") ?? {})[pane] ?? {};
-    const title = custom.name ?? ((((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name) || "shell");
+    const title = custom.name ?? ((((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name) || "终端");
     const chip = (text, color, iconEl, raw) => h_flex().flex_none().gap(5).px(7).h(20).items_center().relative()
       .children(notch(color + "22", [0, 0, 0, 0]))
       .child(div().absolute().left(1).right(1).top(0).h(1).bg(color + "66"))
@@ -126,8 +126,8 @@ export default class CompanyPane extends View {
     // hc terminal address (same as $HC_TERMINAL_ID in that pane), shown left of the status chip
     // Double-click copies the address to the clipboard; the chip says "copied" for a moment.
     const termId = p.terminal
-      ? chip(this.copied === pane ? "copied" : p.terminal, this.copied === pane ? (t.done ?? "#8ec07c") : (t.dim ?? "#9a8f86"), null, true)
-          .id(`pt-${pane}`).h(18).cursor_pointer().tooltip(`hc terminal ${p.terminal} (double-click to copy)`)
+      ? chip(this.copied === pane ? "已复制" : p.terminal, this.copied === pane ? (t.done ?? "#8ec07c") : (t.dim ?? "#9a8f86"), null, true)
+          .id(`pt-${pane}`).h(18).cursor_pointer().tooltip(`hc 终端 ${p.terminal}（双击复制）`)
           .on_click((e, cx) => {
             if (e.click_count < 2) return;
             cx.stop_propagation();
@@ -137,16 +137,16 @@ export default class CompanyPane extends View {
             cx.timer.after(1200, (cx) => { if (this.copied === pane) { this.copied = null; cx.notify(); } });
           })
       : null;
-    const status = st === "working" ? chip("typing", "#89b4fa", spinner("#89b4fa", this.frame))
-      : st === "blocked" ? chip("needs you", t.blocked ?? "#e8744f", bang(t.blocked ?? "#e8744f"))
-      : st === "done" ? chip("shipped", t.done ?? "#8ec07c", tick(t.done ?? "#8ec07c"))
-      : species ? chip("on break", t.dim ?? "#9a8f86") : null;
+    const status = st === "working" ? chip("工作中", "#89b4fa", spinner("#89b4fa", this.frame))
+      : st === "blocked" ? chip("需要你", t.blocked ?? "#e8744f", bang(t.blocked ?? "#e8744f"))
+      : st === "done" ? chip("已完成", t.done ?? "#8ec07c", tick(t.done ?? "#8ec07c"))
+      : species ? chip("空闲", t.dim ?? "#9a8f86") : null;
     const edit = (field, el, width) => this.editing?.pane === pane && this.editing.field === field
       ? div().id(`pe-${pane}-${field}`).flex_none().w(width).h(22).px(6).flex().items_center().relative()
           .children(notch(t.chrome, [0, 0, 0, 0]))
           .child(div().absolute().left(0).right(0).top(0).bottom(0).border_1().border_color(t.accent))
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).h_full().font_family(MONO).text_size(11.5).text_color(t.foreground))
-      : el.cursor_text().hover((s) => s.bg(t.hover)).tooltip("Click to rename")
+      : el.cursor_text().hover((s) => s.bg(t.hover)).tooltip("点击重命名")
           .on_click((_e, cx) => { cx.stop_propagation(); this.start(field, pane, field === "role" ? (custom.role ?? ROLE(p)) : title, cx); });
     return h_flex()
       .id(`pane-head-${pane}`)
