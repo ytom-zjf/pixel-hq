@@ -55,6 +55,10 @@ function isMusicBoxDisabled() {
 }
 
 let detectedPythonBin = null;
+let pythonProbeAt = 0;
+let pythonProbing = null;
+const PYTHON_MISSING_RETRY_MS = 10 * 60 * 1000;
+const IDLE_MUSIC_POLL_MS = 60 * 1000;
 const PLAYER_BLOB = "c7b3ad4d49d97781c185e2b3adb96bd31a11f30e";
 const PLAYER_RECOVERY_FILE = `pixel-hq/musicbox/${PLAYER_BLOB}/player.py`;
 
@@ -132,22 +136,45 @@ async function probePython(candidates, isWindows) {
   return null;
 }
 
-async function getPythonBin() {
-  if (detectedPythonBin) return detectedPythonBin;
-  const platform = await detectHostPlatform();
-  const isWin = platform === "windows";
-  const isMac = platform === "macos";
-  const candidates = isWin ? ["python", "py", "python3"] : ["python3", "python"];
-  if (isMac) candidates.unshift("/opt/homebrew/bin/python3", "/usr/local/bin/python3");
-  detectedPythonBin = await probePython(candidates, isWin);
-  if (!detectedPythonBin && isWin) {
-    detectedPythonBin = await probePython(await windowsPythonPaths(), true);
-  }
-  return detectedPythonBin;
+function windowsAbsolutePythonPaths() {
+  const home = appHome().replace(/[\\/]+\.config[\\/]+herdr-app[\\/]*$/i, "");
+  if (!home || home === appHome()) return [];
+  return ["313", "312", "311", "310", "39"].flatMap((version) => [
+    `${home}\\AppData\\Local\\Programs\\Python\\Python${version}\\python.exe`,
+    `C:\\Program Files\\Python${version}\\python.exe`,
+  ]);
 }
 
-async function runPlayer(args, timeout = 15000) {
-  const bin = await getPythonBin();
+async function getPythonBin(force = false) {
+  if (detectedPythonBin) return detectedPythonBin;
+  if (!force && pythonProbeAt > 0 && Date.now() - pythonProbeAt < PYTHON_MISSING_RETRY_MS) {
+    return null;
+  }
+  if (pythonProbing) return pythonProbing;
+  pythonProbing = (async () => {
+    const platform = await detectHostPlatform();
+    const isWin = platform === "windows";
+    const isMac = platform === "macos";
+    const candidates = isWin ? ["python", "py", "python3"] : ["python3", "python"];
+    if (isMac) candidates.unshift("/opt/homebrew/bin/python3", "/usr/local/bin/python3");
+    let found = await probePython(candidates, isWin);
+    if (!found && isWin) {
+      found = await probePython(windowsAbsolutePythonPaths(), true);
+    }
+    if (!found && isWin) {
+      found = await probePython(await windowsPythonPaths(), true);
+    }
+    detectedPythonBin = found;
+    pythonProbeAt = Date.now();
+    return detectedPythonBin;
+  })().finally(() => {
+    pythonProbing = null;
+  });
+  return pythonProbing;
+}
+
+async function runPlayer(args, timeout = 15000, forceProbe = false) {
+  const bin = await getPythonBin(forceProbe);
   if (!bin) return null;
   const script = await hostPathFromAppHome("mods/company-music/player.py");
   const options = { on: null, timeout };
@@ -198,6 +225,8 @@ export default class WorkspaceStatus extends View {
   init(_props, cx) {
     if (checking()) return;
     this.polling = false;
+    this.polledOnce = false;
+    this.lastMusicPollAt = 0;
     cx.spawn(async (cx) => {
       await ensureMusicHotkey(cx);
     });
@@ -225,9 +254,13 @@ export default class WorkspaceStatus extends View {
     cx.timer.every(3000, async (cx) => {
       if (this.polling || isMusicBoxDisabled()) return;
       const music = shared("pixel-hq.music");
+      const active = Boolean(music?.playing || music?.status === "buffering");
+      if (!active && this.polledOnce && Date.now() - this.lastMusicPollAt < IDLE_MUSIC_POLL_MS) return;
       this.polling = true;
+      this.lastMusicPollAt = Date.now();
       try {
         const res = await runPlayer(["status"], 15000);
+        this.polledOnce = true;
         if (res) {
           if (
             res.playing !== music?.playing ||
@@ -261,7 +294,7 @@ export default class WorkspaceStatus extends View {
       if (cx) cx.notify();
     }
     try {
-      const res = await runPlayer([action], 35000);
+      const res = await runPlayer([action], 35000, true);
       if (res) {
         setShared("pixel-hq.music", res);
         if (cx) cx.notify();

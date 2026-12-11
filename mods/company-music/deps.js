@@ -184,6 +184,9 @@ export function needsYtDlp(error) {
 }
 
 export let detectedPythonBin = null;
+let pythonProbeAt = 0;
+let pythonProbing = null;
+const PYTHON_MISSING_RETRY_MS = 60 * 1000;
 export const PLAYER_FILE = "mods/company-music/player.py";
 export const PLAYER_BLOB = "c7b3ad4d49d97781c185e2b3adb96bd31a11f30e";
 export const PLAYER_RECOVERY_FILE = `pixel-hq/musicbox/${PLAYER_BLOB}/player.py`;
@@ -274,21 +277,32 @@ export function windowsAbsolutePythonPaths() {
   ]);
 }
 
-export async function getPythonBin() {
+export async function getPythonBin(force = false) {
   if (detectedPythonBin) return detectedPythonBin;
-  const platform = await detectHostPlatform();
-  const isWin = platform === "windows";
-  const isMac = platform === "macos";
-  const candidates = isWin ? ["python", "py", "python3"] : ["python3", "python"];
-  if (isMac) candidates.unshift("/opt/homebrew/bin/python3", "/usr/local/bin/python3");
-  detectedPythonBin = await probePython(candidates, isWin);
-  if (!detectedPythonBin && isWin) {
-    detectedPythonBin = await probePython(windowsAbsolutePythonPaths(), true);
+  if (!force && pythonProbeAt > 0 && Date.now() - pythonProbeAt < PYTHON_MISSING_RETRY_MS) {
+    return null;
   }
-  if (!detectedPythonBin && isWin) {
-    detectedPythonBin = await probePython(await windowsPythonPaths(), true);
-  }
-  return detectedPythonBin;
+  if (pythonProbing) return pythonProbing;
+  pythonProbing = (async () => {
+    const platform = await detectHostPlatform();
+    const isWin = platform === "windows";
+    const isMac = platform === "macos";
+    const candidates = isWin ? ["python", "py", "python3"] : ["python3", "python"];
+    if (isMac) candidates.unshift("/opt/homebrew/bin/python3", "/usr/local/bin/python3");
+    let found = await probePython(candidates, isWin);
+    if (!found && isWin) {
+      found = await probePython(windowsAbsolutePythonPaths(), true);
+    }
+    if (!found && isWin) {
+      found = await probePython(await windowsPythonPaths(), true);
+    }
+    detectedPythonBin = found;
+    pythonProbeAt = Date.now();
+    return detectedPythonBin;
+  })().finally(() => {
+    pythonProbing = null;
+  });
+  return pythonProbing;
 }
 
 export function playerFileNotFound(result) {
@@ -370,4 +384,5 @@ export async function findHomebrew() {
 
 export function resetDetectedPythonBin() {
   detectedPythonBin = null;
+  pythonProbeAt = 0;
 }
