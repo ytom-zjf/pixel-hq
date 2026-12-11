@@ -113,6 +113,8 @@ export default class Agents extends View {
     this.lastSetupAntigravityAttempt = 0;
     this.lastSetupOpenCodeAttempt = 0;
     this.lastSetupCodexAttempt = 0;
+    this.setupRetries = {};
+    this.setupRunning = new Set();
     this.setupOpenCode(cx);
     // The OpenCode HP plugin (directory package) is auto-discovered by every TUI from the global plugins folder:
     // it labels the terminal with the context fill for the desk's HP bar. Same discipline as the status plugin.
@@ -303,17 +305,21 @@ export default class Agents extends View {
   flushPending(cx) {
     if (!this.hasPending()) return;
     const now = Date.now();
-    if (this.pendingSetupClaude && now - this.lastSetupClaudeAttempt > 4000 && !this.isBusy(/claude/)) {
+    const waitFor = (key) => {
+      const retries = this.setupRetries?.[key] ?? 0;
+      return retries > 0 ? 15000 * retries : 4000;
+    };
+    if (this.pendingSetupClaude && now - this.lastSetupClaudeAttempt > waitFor("claude") && !this.isBusy(/claude/)) {
       this.setupClaude(cx);
     }
-    if (this.pendingSetupAntigravity && now - this.lastSetupAntigravityAttempt > 4000 && !this.isBusy(/antigravity|agy/)) {
+    if (this.pendingSetupAntigravity && now - this.lastSetupAntigravityAttempt > waitFor("antigravity") && !this.isBusy(/antigravity|agy/)) {
       this.setupAntigravity(cx);
     }
-    if (this.pendingSetupOpenCode && now - this.lastSetupOpenCodeAttempt > 4000 && !this.isBusy(/opencode/)) {
+    if (this.pendingSetupOpenCode && now - this.lastSetupOpenCodeAttempt > waitFor("opencode") && !this.isBusy(/opencode/)) {
       this.setupOpenCode(cx);
       this.setupOpenCodeHp(cx);
     }
-    if (this.pendingSetupCodex && now - this.lastSetupCodexAttempt > 4000 && !this.isBusy(/codex/)) {
+    if (this.pendingSetupCodex && now - this.lastSetupCodexAttempt > waitFor("codex") && !this.isBusy(/codex/)) {
       this.setupCodex(cx);
     }
   }
@@ -489,9 +495,12 @@ export default class Agents extends View {
     let value = memo?.value ?? null;
     try {
       const script = `${appHome()}/mods/company-agents/agy-quota.py`;
+      const remoteCode = machine ? (await readTextFile(script).catch(() => null))?.replace(/\r\n/g, "\n") : null;
       const candidates = window()?.platform === "windows" && !machine ? ["python", "python3", "py"] : ["python3", "python"];
       for (const bin of candidates) {
-        const r = await exec(bin, [script], { timeout: 12000, on: machine }).catch(() => null);
+        if (machine && !remoteCode) break;
+        const args = machine ? ["-c", remoteCode] : [script];
+        const r = await exec(bin, args, { timeout: 12000, on: machine }).catch(() => null);
         if (!r) continue;
         const parsed = r.code === 0 && r.stdout ? JSON.parse(r.stdout.trim().split("\n").pop()) : null;
         if (parsed && typeof parsed.quota === "number" && Number.isFinite(parsed.quota)) {
